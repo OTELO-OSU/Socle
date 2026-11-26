@@ -120,8 +120,11 @@ final class PlateformeController extends AbstractController
             return $this->json(['messageArray' => $errorMessages], 400);
         }
 
-        $this->plateformeService->sauvegarderPlateforme($dto, $brouillon);
-        return $this->json(['message' => $this->translator->trans('plateforme.succes.plateforme_sauvegardee')], 200);
+        $instrumentsCrees = $this->plateformeService->sauvegarderPlateforme($dto, $brouillon);
+        return $this->json([
+            'message' => $this->translator->trans('plateforme.succes.plateforme_sauvegardee'),
+            'instruments_crees' => $instrumentsCrees,
+        ], 200);
     }
 
     #[Route('/plateforme/test', methods: ['POST'])]

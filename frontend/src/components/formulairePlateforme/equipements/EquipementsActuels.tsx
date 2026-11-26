@@ -12,9 +12,11 @@ import { Add, Delete } from "@mui/icons-material";
 function InstrumentActuelCard({
     instrument,
     onEdit,
+    onDelete,
 }: {
     instrument: Instrument;
     onEdit: (instrument: Instrument) => void;
+    onDelete: (id: Instrument["id"]) => void;
 }) {
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
@@ -116,7 +118,10 @@ function InstrumentActuelCard({
                         }}>
                             Modifier
                         </MenuItem>
-                        <MenuItem>Supprimer</MenuItem>
+                        <MenuItem onClick={() => {
+                            onDelete(instrument.id);
+                            setAnchorEl(null);
+                        }}>Supprimer</MenuItem>
                     </Menu>
                 </Box>
             </Box>
@@ -246,7 +251,7 @@ function DialogInstrumentActuel({
             return;
         }
 
-        const hashNouveauInstrument = Math.random().toString(36).substring(2, 9);
+        const hashNouveauInstrument = `actuel-${Date.now()}-${Math.random().toString(36).substring(2)}`;
 
         const newInstrument: Instrument = {
             id: instrumentToEdit?.id ?? hashNouveauInstrument,
@@ -528,6 +533,11 @@ export function EquipementActuels() {
                     key={instrument.id}
                     instrument={instrument}
                     onEdit={(instrumentToUpdate) => setInstrumentToEdit(instrumentToUpdate)}
+                    onDelete={(id) => {
+                        const instruments = getValues("instruments") as Instrument[] | undefined;
+                        const newInstruments = (instruments || []).filter((inst) => inst.id !== id);
+                        setValue("instruments", newInstruments);
+                    }}
                 />
             ))}
         </>

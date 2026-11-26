@@ -256,7 +256,7 @@ class PlateformeService
         $this->em->flush();
     }
 
-    function sauvegarderPlateforme(PlateformeHistoriqueDTO $dto, bool $brouillon)
+    function sauvegarderPlateforme(PlateformeHistoriqueDTO $dto, bool $brouillon): array
     {
         /** @var Plateforme $plateforme * */
         $plateforme = $this->em->getRepository(Plateforme::class)->find($dto->id);
@@ -280,10 +280,19 @@ class PlateformeService
                 throw new AccessDeniedHttpException($this->translator->trans('plateforme.exception.sauvegarde_annee_saisie_inferieur'));
             }
         }
-        $plateformeHisto = $this->ecraserChampsPlateforme($plateformeHisto, $dto);
+        $instrumentsCrees = [];
+        $plateformeHisto = $this->ecraserChampsPlateforme($plateformeHisto, $dto, $instrumentsCrees);
         $plateformeHisto->setBrouillon($brouillon);
         $this->em->persist($plateformeHisto);
         $this->em->flush();
+
+        return array_map(
+            static fn(array $instrument): array => [
+                'id_client' => $instrument['id_client'],
+                'id' => $instrument['entite']->getId(),
+            ],
+            $instrumentsCrees
+        );
     }
 
     function getPlateformePourcentage(PlateformeHistorique $plateformeHisto): float
@@ -693,7 +702,7 @@ class PlateformeService
         return $this->pseudoIdMappingService->getMappedPseudoId($plateformeId, $instanceHost);
     }
 
-    private function synchroniserInstrumentsActuels(PlateformeHistorique $plateformeHisto, array $value): void
+    private function synchroniserInstrumentsActuels(PlateformeHistorique $plateformeHisto, array $value, array &$instrumentsCrees): void
     {
         $payloadParId = [];
         foreach ($value as $instrument) {
@@ -706,10 +715,10 @@ class PlateformeService
 
         $this->supprimerInstruments($plateformeHisto, $payloadParId, false);
         $this->modifierInstrumentsActuels($plateformeHisto, $payloadParId);
-        $this->ajouterInstrumentsActuels($plateformeHisto, $payloadParId);
+        $this->ajouterInstrumentsActuels($plateformeHisto, $payloadParId, $instrumentsCrees);
     }
 
-    private function synchroniserInstrumentsFuturs(PlateformeHistorique $plateformeHisto, array $value): void
+    private function synchroniserInstrumentsFuturs(PlateformeHistorique $plateformeHisto, array $value, array &$instrumentsCrees): void
     {
         $payloadParId = [];
         foreach ($value as $instrument) {
@@ -722,7 +731,7 @@ class PlateformeService
 
         $this->supprimerInstruments($plateformeHisto, $payloadParId, true);
         $this->modifierInstrumentsFuturs($plateformeHisto, $payloadParId);
-        $this->ajouterInstrumentsFuturs($plateformeHisto, $payloadParId);
+        $this->ajouterInstrumentsFuturs($plateformeHisto, $payloadParId, $instrumentsCrees);
     }
 
     private function supprimerInstruments(PlateformeHistorique $plateformeHisto, array $payloadParId, bool $futur): void
@@ -802,7 +811,7 @@ class PlateformeService
         }
     }
 
-    private function ajouterInstrumentsActuels(PlateformeHistorique $plateformeHisto, array $payloadParId): void
+    private function ajouterInstrumentsActuels(PlateformeHistorique $plateformeHisto, array $payloadParId, array &$instrumentsCrees): void
     {
         $idsExistants = [];
         foreach ($plateformeHisto->getInstruments() as $instrumentExistant) {
@@ -827,6 +836,7 @@ class PlateformeService
 
             $plateformeHisto->addInstrument($newInstrument);
             $this->em->persist($newInstrument);
+            $instrumentsCrees[] = ['id_client' => $instrument['id'], 'entite' => $newInstrument];
 
             $this->synchroniserMutualisationsInstrumentActuel($newInstrument, $instrument["mutualise_autre_instrument_ids"] ?? []);
             $this->synchroniserFinancementInstrument($newInstrument, $instrument["source_financement"] ?? []);
@@ -835,7 +845,7 @@ class PlateformeService
         }
     }
 
-    private function ajouterInstrumentsFuturs(PlateformeHistorique $plateformeHisto, array $payloadParId): void
+    private function ajouterInstrumentsFuturs(PlateformeHistorique $plateformeHisto, array $payloadParId, array &$instrumentsCrees): void
     {
         $idsExistants = [];
         foreach ($plateformeHisto->getInstruments() as $instrumentExistant) {
@@ -860,6 +870,7 @@ class PlateformeService
 
             $plateformeHisto->addInstrument($newInstrument);
             $this->em->persist($newInstrument);
+            $instrumentsCrees[] = ['id_client' => $instrument['id'], 'entite' => $newInstrument];
 
             $this->synchroniserFinancementInstrument($newInstrument, $instrument["source_financement"] ?? []);
 
@@ -1006,7 +1017,7 @@ class PlateformeService
         }
     }
 
-    function ecraserChampsPlateforme(PlateformeHistorique $plateformeHisto, PlateformeHistoriqueDTO $dto): PlateformeHistorique
+    function ecraserChampsPlateforme(PlateformeHistorique $plateformeHisto, PlateformeHistoriqueDTO $dto, array &$instrumentsCrees): PlateformeHistorique
     {
         foreach ($dto as $key => $value) {
             switch ($key) {
@@ -1311,8 +1322,8 @@ class PlateformeService
                         $value,
                         static fn(array $instrument): bool => ($instrument["futur"] ?? false) === true
                     ));
-                    $this->synchroniserInstrumentsActuels($plateformeHisto, $instrumentsActuels);
-                    $this->synchroniserInstrumentsFuturs($plateformeHisto, $instrumentsFuturs);
+                    $this->synchroniserInstrumentsActuels($plateformeHisto, $instrumentsActuels, $instrumentsCrees);
+                    $this->synchroniserInstrumentsFuturs($plateformeHisto, $instrumentsFuturs, $instrumentsCrees);
                     break;
                 case "materiel_consommable":
                     $plateformeHisto->setMaterielConsommable($value);

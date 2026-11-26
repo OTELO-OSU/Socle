@@ -275,23 +275,28 @@ export async function fetchPlateformeDetails(plateformeId: number) {
 }
 
 export async function enregistrerPlateformeBrouillon(plateformeId: number, data: DernierHistorique) {
-    const { data: { message } } = await symfony.put<{ message: string }>(`/plateforme`, {
+    const { data: response } = await symfony.put<RetourSauvegardePlateforme>(`/plateforme`, {
         ...data,
         id: plateformeId,
         brouillon: true,
     });
 
-    return { message: message };
+    return response;
 }
 
+type RetourSauvegardePlateforme = {
+    message: string;
+    instruments_crees: { id_client: Instrument["id"]; id: number }[];
+};
+
 export async function enregistrerPlateformeValidee(plateformeId: number, data: DernierHistorique) {
-    const { data: { message } } = await symfony.put<{ message: string }>(`/plateforme`, {
+    const { data: response } = await symfony.put<RetourSauvegardePlateforme>(`/plateforme`, {
         ...data,
         id: plateformeId,
         brouillon: false,
     });
 
-    return { message: message };
+    return response;
 }
 
 export async function testerPlateforme(plateformeId: number, data: DernierHistorique) {
