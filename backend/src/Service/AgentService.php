@@ -153,6 +153,12 @@ class AgentService
             throw new AccessDeniedHttpException($this->translator->trans('unite.exception.soumettre_au_du'));
         }
 
+        // Vérifier si le mail est déjà utilisé
+        $existingUser = $this->em->getRepository(Utilisateur::class)->findOneBy(['email' => $email]);
+        if ($existingUser) {
+            throw new BadRequestHttpException($this->translator->trans('auth.exception.email_deja_utilise'));
+        }
+
         // On vérifie l'unité
         $u = $this->em->getRepository(Entite::class)->find($unite);
         if (!$u || !$u->isLaboratoire()) {
