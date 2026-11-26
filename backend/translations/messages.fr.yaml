@@ -1,3 +1,7 @@
+exception:
+    bad_request:
+        champs_manquants: "Des champs obligatoires sont manquants."
+
 auth:
     succes:
         inscription_reussie: "Inscription réussie. Un email de vérification vous a été envoyé."
