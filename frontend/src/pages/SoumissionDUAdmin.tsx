@@ -1,15 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchUtilisateurEnAttenteDuDU, gererUtilisateurEnAttenteDU, type UtilisateurEnAttente } from "../services/adminService";
-import { IconButton, Table, TableBody, TableCell, TableHead, TableRow } from "@mui/material";
+import { IconButton, Table, TableBody, TableCell, TableHead, TableRow, TextField } from "@mui/material";
 import CheckIcon from '@mui/icons-material/Check';
 import ClearIcon from '@mui/icons-material/Clear';
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { SnackbarContext } from "../context/snackbarContext";
 import { AdminPageShell, AdminSurface } from "../components/admin/AdminPageShell";
 
 export default function SoumissionDUAdmin() {
     const snackbarStore = useContext(SnackbarContext);
     const queryClient = useQueryClient();
+    const [recherche, setRecherche] = useState("");
     const { data: utilisateurs } = useQuery({
         queryKey: ['utilisateurs', 'en-attente', 'du'],
         queryFn: fetchUtilisateurEnAttenteDuDU
@@ -41,12 +42,27 @@ export default function SoumissionDUAdmin() {
         },
     });
 
+    const normaliser = (valeur: string) => valeur.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const rechercheNormalisee = normaliser(recherche.trim());
+    const utilisateursFiltres = utilisateurs?.filter((utilisateur) =>
+        [`${utilisateur.nom} ${utilisateur.prenom}`, `${utilisateur.prenom} ${utilisateur.nom}`, utilisateur.email]
+            .some((valeur) => normaliser(valeur).includes(rechercheNormalisee))
+    );
+
     return (
         <AdminPageShell
             title="Soumissions DU"
             subtitle="Gère les demandes en attente de validation par direction d'unité."
         >
             <AdminSurface>
+                <TextField
+                    label="Rechercher une soumission"
+                    placeholder="Nom, prénom ou email"
+                    value={recherche}
+                    onChange={(e) => setRecherche(e.target.value)}
+                    fullWidth
+                    sx={{ mb: 2 }}
+                />
                 <Table>
                     <TableHead>
                         <TableRow>
@@ -57,7 +73,7 @@ export default function SoumissionDUAdmin() {
                         </TableRow>
                     </TableHead>
                     <TableBody>
-                        {utilisateurs?.map((utilisateur) => (
+                        {utilisateursFiltres?.map((utilisateur) => (
                             <TableRow key={utilisateur.email}>
                                 <TableCell>{utilisateur.nom}</TableCell>
                                 <TableCell>{utilisateur.prenom}</TableCell>
@@ -68,6 +84,11 @@ export default function SoumissionDUAdmin() {
                                 </TableCell>
                             </TableRow>
                         ))}
+                        {rechercheNormalisee && utilisateursFiltres?.length === 0 && (
+                            <TableRow>
+                                <TableCell colSpan={4}>Aucune soumission trouvée.</TableCell>
+                            </TableRow>
+                        )}
                     </TableBody>
                 </Table>
             </AdminSurface>
