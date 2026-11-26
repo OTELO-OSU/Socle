@@ -16,6 +16,15 @@ function IconeTitre({ brouillon }: { brouillon: boolean }) {
     }
 }
 
+function afficherDate(date: string | null | undefined) {
+    if (date == null) return "Non disponible";
+    const valeur = new Date(date);
+    return Number.isNaN(valeur.getTime()) ? "Date invalide" : valeur.toLocaleString("fr-FR", {
+        dateStyle: "short",
+        timeStyle: "short",
+    });
+}
+
 function PlateformeCard({ plateforme, harvester, host }: { plateforme: PlateformeLight; harvester: boolean; host?: string }) {
     const personnel = plateforme.dernier_historique.personnels
 
@@ -117,16 +126,26 @@ function PlateformeCard({ plateforme, harvester, host }: { plateforme: Plateform
                         }
                     </Box>
                 </CardContent>
-                <CardActions>
-                    <Button nativeButton={false} component={LinkRouter} to={`/plateforme/edition?id=${plateforme.id}&harvester=${harvester}&host=${host}`} color="primary" sx={{ cursor: 'pointer' }}>
-                        <Launch fontSize="small" sx={{ mr: 0.5 }} />
-                        Voir les détails
-                    </Button>
-                    <Button nativeButton={false} component={Link} onClick={() => downloadSinglePlateforme({ plateformeId: plateforme.id, harvester: harvester, host: host! })} color="primary" sx={{ cursor: 'pointer' }}>
-                        <Download fontSize="small" sx={{ mr: 0.5 }} />
-                        Exporter
-                    </Button>
-                </CardActions>
+                <Box component="footer">
+                    <Box sx={{ px: 2, color: "text.secondary" }}>
+                        <Typography variant="body2">
+                            Dernier enregistrement : {afficherDate(plateforme.date_dernier_enregistrement)}
+                        </Typography>
+                        <Typography variant="body2">
+                            Dernière validation : {afficherDate(plateforme.date_derniere_validation)}
+                        </Typography>
+                    </Box>
+                    <CardActions>
+                        <Button nativeButton={false} component={LinkRouter} to={`/plateforme/edition?id=${plateforme.id}&harvester=${harvester}&host=${host}`} color="primary" sx={{ cursor: 'pointer' }}>
+                            <Launch fontSize="small" sx={{ mr: 0.5 }} />
+                            Voir les détails
+                        </Button>
+                        <Button nativeButton={false} component={Link} onClick={() => downloadSinglePlateforme({ plateformeId: plateforme.id, harvester: harvester, host: host! })} color="primary" sx={{ cursor: 'pointer' }}>
+                            <Download fontSize="small" sx={{ mr: 0.5 }} />
+                            Exporter
+                        </Button>
+                    </CardActions>
+                </Box>
             </Card >
         </>
     )

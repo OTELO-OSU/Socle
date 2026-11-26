@@ -20,6 +20,8 @@ export type PlateformeLight = {
     instance_host?: string;
     pseudoId: string;
     instrument_national: boolean;
+    date_dernier_enregistrement?: string | null;
+    date_derniere_validation?: string | null;
     dernier_historique: DernierHistorique & {
         brouillon: boolean;
     };
