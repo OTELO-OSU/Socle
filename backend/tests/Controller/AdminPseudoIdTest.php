@@ -47,7 +47,9 @@ class AdminPseudoIdTest extends TestCase
         $controller = $this->controller($plateformes, $mappings);
 
         $request = Request::create('/', 'POST', content: json_encode(['plateformeId' => 42, 'pseudoId' => 'Nouveau']));
-        self::assertSame(200, $controller->createOrUpdatePseudoIdMapping($request)->getStatusCode());
+        $response = $controller->createOrUpdatePseudoIdMapping($request);
+        self::assertSame(200, $response->getStatusCode());
+        self::assertArrayNotHasKey('updatedAt', json_decode($response->getContent(), true));
         self::assertSame(200, $controller->deletePseudoIdMapping(42, Request::create('/'))->getStatusCode());
     }
 
@@ -63,7 +65,9 @@ class AdminPseudoIdTest extends TestCase
         $controller = $this->controller($plateformes, $mappings);
 
         $request = Request::create('/', 'POST', content: json_encode(['plateformeId' => 42, 'pseudoId' => 'Distant', 'instanceHost' => 'distant']));
-        self::assertSame(201, $controller->createOrUpdatePseudoIdMapping($request)->getStatusCode());
+        $response = $controller->createOrUpdatePseudoIdMapping($request);
+        self::assertSame(201, $response->getStatusCode());
+        self::assertArrayNotHasKey('updatedAt', json_decode($response->getContent(), true));
         self::assertSame(200, $controller->deletePseudoIdMapping(42, Request::create('/?instanceHost=distant'))->getStatusCode());
     }
 
@@ -82,8 +86,10 @@ class AdminPseudoIdTest extends TestCase
         self::assertCount(2, $data);
         self::assertSame('Valeur locale', $data[0]['pseudoIdMapped']);
         self::assertNull($data[0]['instanceHost']);
+        self::assertArrayNotHasKey('updatedAt', $data[0]);
         self::assertSame('Valeur distante', $data[1]['pseudoIdMapped']);
         self::assertSame('distant', $data[1]['instanceHost']);
+        self::assertArrayNotHasKey('updatedAt', $data[1]);
     }
 
     public function testLectureDistinguePlateformeLocaleEtDistanteDeMemeId(): void
@@ -100,5 +106,7 @@ class AdminPseudoIdTest extends TestCase
         $distant = json_decode($controller->getPseudoIdMapping(42, Request::create('/?instanceHost=distant'))->getContent(), true);
         self::assertSame('Local', $local['pseudoIdMapped']);
         self::assertSame('Distant', $distant['pseudoIdMapped']);
+        self::assertArrayNotHasKey('updatedAt', $local);
+        self::assertArrayNotHasKey('updatedAt', $distant);
     }
 }

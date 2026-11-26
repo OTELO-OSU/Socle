@@ -27,8 +27,6 @@ class PlateformePseudoIdMappingService
         }
 
         $mapping->setPseudoIdMapped($pseudoId);
-        $mapping->setUpdatedAt(new \DateTimeImmutable());
-
         $this->em->persist($mapping);
         $this->em->flush();
 

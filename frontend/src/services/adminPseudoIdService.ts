@@ -6,7 +6,6 @@ export type PseudoIdMapping = {
     plateformeId: number;
     instanceHost: string | null;
     pseudoIdMapped: string;
-    updatedAt: string | null;
 };
 
 export type PlateformeSelectOption = {

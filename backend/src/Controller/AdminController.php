@@ -78,7 +78,6 @@ final class AdminController extends AbstractController
                 'id' => null,
                 'plateformeId' => $plateforme->getId(),
                 'pseudoIdMapped' => $plateforme->getPseudoId(),
-                'updatedAt' => null,
                 'instanceHost' => null,
             ];
         }
@@ -90,7 +89,6 @@ final class AdminController extends AbstractController
                 'id' => $mapping->getId(),
                 'plateformeId' => $mapping->getPlateformeId(),
                 'pseudoIdMapped' => $mapping->getPseudoIdMapped(),
-                'updatedAt' => $mapping->getUpdatedAt()?->format(\DateTime::ATOM),
                 'instanceHost' => $mapping->getInstanceHost(),
             ];
         }
@@ -111,7 +109,6 @@ final class AdminController extends AbstractController
                 'id' => null,
                 'plateformeId' => $plateformeId,
                 'pseudoIdMapped' => $plateforme->getPseudoId(),
-                'updatedAt' => null,
                 'instanceHost' => null,
             ]);
         }
@@ -126,7 +123,6 @@ final class AdminController extends AbstractController
             'id' => $mapping->getId(),
             'plateformeId' => $mapping->getPlateformeId(),
             'pseudoIdMapped' => $mapping->getPseudoIdMapped(),
-            'updatedAt' => $mapping->getUpdatedAt()?->format(\DateTime::ATOM),
             'instanceHost' => $mapping->getInstanceHost(),
         ]);
     }
@@ -158,7 +154,6 @@ final class AdminController extends AbstractController
                 'plateformeId' => $plateformeId,
                 'instanceHost' => null,
                 'pseudoIdMapped' => $pseudoId,
-                'updatedAt' => null,
             ], 200);
         }
 
@@ -171,7 +166,6 @@ final class AdminController extends AbstractController
             'plateformeId' => $mapping->getPlateformeId(),
             'instanceHost' => $mapping->getInstanceHost(),
             'pseudoIdMapped' => $mapping->getPseudoIdMapped(),
-            'updatedAt' => $mapping->getUpdatedAt()?->format(\DateTime::ATOM),
         ], 201);
     }
 

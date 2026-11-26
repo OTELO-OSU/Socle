@@ -81,4 +81,24 @@ class PlateformePseudoIdLocalTest extends TestCase
         (new PlateformePseudoIdMappingService($em, $repository, $this->createStub(TranslatorInterface::class)))
             ->removeLocalMappings(42);
     }
+
+    public function testCreationEtModificationDunMappingDistant(): void
+    {
+        $mapping = null;
+        $repository = $this->createMock(PlateformePseudoIdMappingRepository::class);
+        $repository->expects(self::exactly(2))->method('findByPlateformeIdAndHost')
+            ->with(42, 'distant')->willReturnCallback(static function () use (&$mapping) {
+                return $mapping;
+            });
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::exactly(2))->method('persist');
+        $em->expects(self::exactly(2))->method('flush');
+        $service = new PlateformePseudoIdMappingService($em, $repository, $this->createStub(TranslatorInterface::class));
+
+        $mapping = $service->createOrUpdateMapping(42, 'Avant', 'distant');
+        self::assertSame('Avant', $mapping->getPseudoIdMapped());
+        self::assertNotNull($mapping->getCreatedAt());
+        self::assertSame($mapping, $service->createOrUpdateMapping(42, 'Après', 'distant'));
+        self::assertSame('Après', $mapping->getPseudoIdMapped());
+    }
 }

@@ -177,13 +177,6 @@ export default function NommageLocalAdmin() {
         return plateforme ? `${plateforme.nomOfficiel} (ID: ${plateformeId})` : `ID: ${plateformeId}`;
     };
 
-    const getInstanceHostDisplay = (mapping: PseudoIdMapping): string => {
-        if (mapping.instanceHost) {
-            return mapping.instanceHost;
-        }
-        return "Local";
-    };
-
     return (
         <AdminPageShell
             title="Nommage Local des Plateformes"
@@ -227,7 +220,8 @@ export default function NommageLocalAdmin() {
                         inputValue={plateformeInputValue}
                         onInputChange={(_, newInputValue) => setPlateformeInputValue(newInputValue)}
                         options={plateformes}
-                        getOptionLabel={(option) => `${option.nomOfficiel} (ID: ${option.id}) ${option.instance_host ? `- ${option.instance_host}` : "- Local"}`}
+                        getOptionLabel={(option) => `${option.nomOfficiel} (ID: ${option.id}) - ${option.instance_host ? "Distant" : "Local"}`}
+                        getOptionKey={(option) => plateformeKey(option.id, option.instance_host)}
                         isOptionEqualToValue={(option, value) => option.id === value.id && option.instance_host === value.instance_host}
                         sx={{ flex: 1, minWidth: 250 }}
                         renderInput={(params) => (
@@ -265,9 +259,7 @@ export default function NommageLocalAdmin() {
                                 <TableHead>
                                     <TableRow sx={{ backgroundColor: "#f5f5f5" }}>
                                         <TableCell sx={{ fontWeight: "bold" }}>Plateforme</TableCell>
-                                        <TableCell sx={{ fontWeight: "bold" }}>Instance/Host</TableCell>
                                         <TableCell sx={{ fontWeight: "bold" }}>Pseudo ID</TableCell>
-                                        <TableCell sx={{ fontWeight: "bold" }}>Dernière Mise à Jour</TableCell>
                                         <TableCell sx={{ fontWeight: "bold" }} align="right">Actions</TableCell>
                                     </TableRow>
                                 </TableHead>
@@ -275,11 +267,7 @@ export default function NommageLocalAdmin() {
                                     {paginatedMappings.map((mapping) => (
                                         <TableRow key={plateformeKey(mapping.plateformeId, mapping.instanceHost)}>
                                             <TableCell>{getPlateformeName(mapping.plateformeId, mapping.instanceHost)}</TableCell>
-                                            <TableCell>{getInstanceHostDisplay(mapping)}</TableCell>
                                             <TableCell>{mapping.pseudoIdMapped}</TableCell>
-                                            <TableCell>
-                                                {mapping.updatedAt ? new Date(mapping.updatedAt).toLocaleDateString() : "Non disponible"}
-                                            </TableCell>
                                             <TableCell align="right">
                                                 <IconButton
                                                     size="small"
