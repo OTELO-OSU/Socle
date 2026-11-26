@@ -58,8 +58,7 @@ class ExcelService
         private SerializerInterface $serializerInterface,
         private readonly TranslatorInterface $translator,
         private readonly HarvesterService $harvesterService,
-        private readonly TagService $tagService,
-        private readonly PlateformePseudoIdMappingService $pseudoIdMappingService
+        private readonly TagService $tagService
     ) {}
 
     /** Écrit la valeur en forçant le type texte si elle pourrait être interprétée comme une formule */
@@ -708,7 +707,7 @@ class ExcelService
                 $plat['id'] = $exportId;
             }
 
-            $pseudoId = $this->applyPseudoIdOverride($plat["id"], $plat["pseudoId"] ?? "");
+            $pseudoId = $plat["pseudoId"] ?? "";
 
             $dernierHistorique = $plat["dernier_historique"];
             $sheet1Array[] = [
@@ -1288,26 +1287,4 @@ class ExcelService
         return $content;
     }
 
-    private function applyPseudoIdOverride(mixed $plateformeId, string $originalPseudoId): string
-    {
-        // Check if this is a remote platform (contains ' - ' in the export_id format)
-        // Remote platforms have export_id like "12345 - remote_client_id"
-        // Local platforms have export_id like "12345 - locales"
-        
-        if (is_string($plateformeId) && str_contains($plateformeId, ' - ')) {
-            $parts = explode(' - ', (string)$plateformeId);
-            $actualId = (int)$parts[0];
-            $source = $parts[1];
-            
-            // Check if it's not a local platform
-            if ($source !== 'locales') {
-                $mappedPseudoId = $this->pseudoIdMappingService->getMappedPseudoId($actualId);
-                if ($mappedPseudoId) {
-                    return $mappedPseudoId;
-                }
-            }
-        }
-
-        return $originalPseudoId;
-    }
 }

@@ -684,17 +684,29 @@ class PlateformeService
         return $plateforme;
     }
 
-    public function updatePseudoIdForLocalPlateforme(int $plateformeId, string $pseudoId): void
+    public function getLocalPlateforme(int $plateformeId): Plateforme
     {
-        try {
-            $plateforme = $this->em->getRepository(Plateforme::class)->find($plateformeId);
-            if ($plateforme) {
-                $plateforme->setPseudoId($pseudoId);
-                $this->em->flush();
-            }
-        } catch (\Exception $e) {
-            // Silently fail if platform doesn't exist locally
+        $plateforme = $this->em->getRepository(Plateforme::class)->find($plateformeId);
+        if (!$plateforme) {
+            throw new NotFoundHttpException($this->translator->trans('plateforme.exception.plateforme_nf'));
         }
+        return $plateforme;
+    }
+
+    public function updatePseudoIdForLocalPlateforme(int $plateformeId, ?string $pseudoId): void
+    {
+        $plateforme = $this->getLocalPlateforme($plateformeId);
+        $plateforme->setPseudoId($pseudoId);
+        $this->pseudoIdMappingService->removeLocalMappings($plateformeId);
+        $this->em->flush();
+    }
+
+    public function getLocalPlateformesAvecPseudoId(): array
+    {
+        return array_values(array_filter(
+            $this->em->getRepository(Plateforme::class)->findAll(),
+            static fn(Plateforme $plateforme): bool => $plateforme->getPseudoId() !== null
+        ));
     }
 
     public function getMappedPseudoIdForRemotePlatform(int $plateformeId, string $instanceHost): ?string

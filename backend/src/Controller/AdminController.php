@@ -73,7 +73,19 @@ final class AdminController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $mappings = $this->pseudoIdMappingService->getAllMappings();
         $data = [];
+        foreach ($this->plateformeService->getLocalPlateformesAvecPseudoId() as $plateforme) {
+            $data[] = [
+                'id' => null,
+                'plateformeId' => $plateforme->getId(),
+                'pseudoIdMapped' => $plateforme->getPseudoId(),
+                'updatedAt' => null,
+                'instanceHost' => null,
+            ];
+        }
         foreach ($mappings as $mapping) {
+            if (!$mapping->getInstanceHost()) {
+                continue;
+            }
             $data[] = [
                 'id' => $mapping->getId(),
                 'plateformeId' => $mapping->getPlateformeId(),
@@ -86,10 +98,25 @@ final class AdminController extends AbstractController
     }
 
     #[Route('/admin/plateforme/pseudo-id/{plateformeId}', methods: ['GET'], requirements: ['plateformeId' => '\\d+'])]
-    public function getPseudoIdMapping(int $plateformeId): Response
+    public function getPseudoIdMapping(int $plateformeId, Request $request): Response
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
-        $mapping = $this->pseudoIdMappingService->getMapping($plateformeId);
+        $instanceHost = $request->query->get('instanceHost');
+        if (!$instanceHost) {
+            $plateforme = $this->plateformeService->getLocalPlateforme($plateformeId);
+            if ($plateforme->getPseudoId() === null) {
+                return $this->json(['error' => 'Mapping not found'], 404);
+            }
+            return $this->json([
+                'id' => null,
+                'plateformeId' => $plateformeId,
+                'pseudoIdMapped' => $plateforme->getPseudoId(),
+                'updatedAt' => null,
+                'instanceHost' => null,
+            ]);
+        }
+
+        $mapping = $this->pseudoIdMappingService->getMapping($plateformeId, $instanceHost);
 
         if (!$mapping) {
             return $this->json(['error' => 'Mapping not found'], 404);
@@ -125,6 +152,14 @@ final class AdminController extends AbstractController
         // For local platforms (no instanceHost), modify the pseudo_id directly
         if (!$instanceHost) {
             $this->plateformeService->updatePseudoIdForLocalPlateforme($plateformeId, $pseudoId);
+            return $this->json([
+                'message' => 'Pseudo ID updated successfully',
+                'id' => null,
+                'plateformeId' => $plateformeId,
+                'instanceHost' => null,
+                'pseudoIdMapped' => $pseudoId,
+                'updatedAt' => null,
+            ], 200);
         }
 
         // For remote platforms, create a mapping
@@ -145,7 +180,11 @@ final class AdminController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $instanceHost = $request->query->get('instanceHost');
-        $this->pseudoIdMappingService->deleteMapping($plateformeId, $instanceHost);
+        if ($instanceHost) {
+            $this->pseudoIdMappingService->deleteMapping($plateformeId, $instanceHost);
+        } else {
+            $this->plateformeService->updatePseudoIdForLocalPlateforme($plateformeId, null);
+        }
         return $this->json(['message' => 'Mapping deleted successfully']);
     }
 

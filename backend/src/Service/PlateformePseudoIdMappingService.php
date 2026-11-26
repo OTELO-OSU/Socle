@@ -55,6 +55,13 @@ class PlateformePseudoIdMappingService
         }
     }
 
+    public function removeLocalMappings(int $plateformeId): void
+    {
+        foreach ($this->repository->findBy(['plateformeId' => $plateformeId, 'instanceHost' => null]) as $mapping) {
+            $this->em->remove($mapping);
+        }
+    }
+
     public function getAllMappings(): array
     {
         return $this->repository->findAllMappings();

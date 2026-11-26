@@ -6,6 +6,7 @@ use App\Repository\PlateformePseudoIdMappingRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: PlateformePseudoIdMappingRepository::class)]
+#[ORM\UniqueConstraint(name: 'UNIQ_PLATEFORME_ID_HOST', columns: ['plateforme_id', 'instance_host'])]
 class PlateformePseudoIdMapping
 {
     #[ORM\Id]
