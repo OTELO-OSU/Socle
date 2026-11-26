@@ -525,13 +525,13 @@ class PlateformeService
 
         $moissonnage = $this->harvesterService->getPlateformesMoissonnees();
         $plateformesMoissonnees = $moissonnage['plateformes'];
-        
+
         // Apply pseudo_id overrides to remote platforms
         $plateformesMoissonnees = array_map(
             fn(array $plateforme): array => $this->applyPseudoIdOverrideToRemotePlatform($plateforme),
             $plateformesMoissonnees
         );
-        
+
         $plateformesDistantesFiltrees = array_filter(
             $plateformesMoissonnees,
             fn(array $plateforme): bool => (!$tags || count(array_intersect($tags, $plateforme['tags_ids'])) > 0)
@@ -539,13 +539,19 @@ class PlateformeService
         );
         $plateformesAutorisees = array_merge($plateformesAutorisees, $plateformesDistantesFiltrees);
         usort($plateformesAutorisees, static function (Plateforme|array $a, Plateforme|array $b): int {
-            $nomA = $a instanceof Plateforme ? $a->getLastHistorique()->getNomOfficiel() : $a['dernier_historique']['nom_officiel'];
-            $nomB = $b instanceof Plateforme ? $b->getLastHistorique()->getNomOfficiel() : $b['dernier_historique']['nom_officiel'];
-            $comparaison = strcmp(mb_strtolower($nomA ?? ''), mb_strtolower($nomB ?? ''));
+            $pseudoA = ($a instanceof Plateforme ? $a->getPseudoId() : ($a['pseudoId'] ?? null)) ?? '';
+            $pseudoB = ($b instanceof Plateforme ? $b->getPseudoId() : ($b['pseudoId'] ?? null)) ?? '';
+
+            $comparaison = ($pseudoA === '') <=> ($pseudoB === '');
             if ($comparaison !== 0) return $comparaison;
-            $hostA = $a instanceof Plateforme ? '' : $a['instance_host'];
-            $hostB = $b instanceof Plateforme ? '' : $b['instance_host'];
-            return ($hostA <=> $hostB) ?: (($a instanceof Plateforme ? $a->getId() : $a['id']) <=> ($b instanceof Plateforme ? $b->getId() : $b['id']));
+
+            $comparaison = strcmp(mb_strtolower($pseudoA), mb_strtolower($pseudoB));
+            if ($comparaison !== 0) return $comparaison;
+
+            $nomA = $a instanceof Plateforme ? $a->getLastHistorique()->getNomOfficiel() : ($a['dernier_historique']['nom_officiel'] ?? '');
+            $nomB = $b instanceof Plateforme ? $b->getLastHistorique()->getNomOfficiel() : ($b['dernier_historique']['nom_officiel'] ?? '');
+
+            return ($nomA <=> $nomB) ?: (($a instanceof Plateforme ? $a->getId() : $a['id']) <=> ($b instanceof Plateforme ? $b->getId() : $b['id']));
         });
 
         // Paginer après application des autorisations et fusion des deux sources.
@@ -1564,11 +1570,11 @@ class PlateformeService
                 'pseudoId' => $plateforme->getPseudoId(),
             ];
         }
-        
+
         // Plateformes distantes/moissonnées - sans vérification de permissions pour l'admin
         $moissonnage = $this->harvesterService->getPlateformesHarvesterPourAdmin();
         $plateformesDistantes = $moissonnage['plateformes'] ?? [];
-        
+
         foreach ($plateformesDistantes as $plateforme) {
             if (is_array($plateforme)) {
                 $plateforme = $this->applyPseudoIdOverrideToRemotePlatform($plateforme);
@@ -1580,7 +1586,7 @@ class PlateformeService
                 ];
             }
         }
-        
+
         return $data;
     }
 
