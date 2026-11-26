@@ -92,6 +92,88 @@ class PlateformePaginationTest extends TestCase
         self::assertSame([], $page1['instances_indisponibles']);
     }
 
+    public function testTriAlphabetiqueParNomIgnorePseudoIdCasseEtAccents(): void
+    {
+        $locale = (new Plateforme())->setPseudoId('ZZZ');
+        $locale->addPlateformeHistorique((new PlateformeHistorique())->setAnnee(2026)->setNomOfficiel('Alpha'));
+        $distantes = [
+            ['id' => 1, 'instance_host' => 'a', 'tags_ids' => [1], 'pseudoId' => 'AAA',
+                'dernier_historique' => ['nom_officiel' => 'Zulu']],
+            ['id' => 2, 'instance_host' => 'a', 'tags_ids' => [1],
+                'dernier_historique' => ['nom_officiel' => 'Éclair']],
+            ['id' => 3, 'instance_host' => 'a', 'tags_ids' => [1],
+                'dernier_historique' => ['nom_officiel' => 'beta']],
+        ];
+        $plateformes = $this->service($distantes, $locale)->getPlateformeParPage(1, null, null)['plateformes'];
+
+        self::assertSame([$locale, 3, 2, 1], array_map(static fn(Plateforme|array $p) => $p instanceof Plateforme ? $p : $p['id'], $plateformes));
+    }
+
+    public function testTriParDatesMixePlateformesLocalesEtDistantesEtTraiteLesDatesManquantesCommeLesPlusAnciennes(): void
+    {
+        $locale = new Plateforme();
+        $locale->addPlateformeHistorique((new PlateformeHistorique())->setAnnee(2026)->setNomOfficiel('Locale'));
+        (new \ReflectionProperty(Plateforme::class, 'dateDerniereValidation'))->setValue($locale, new \DateTimeImmutable('2026-02-01T00:00:00Z'));
+        (new \ReflectionProperty(Plateforme::class, 'dateDernierEnregistrement'))->setValue($locale, new \DateTimeImmutable('2026-02-01T00:00:00Z'));
+
+        $distantes = [
+            ['id' => 1, 'instance_host' => 'a', 'tags_ids' => [1], 'date_derniere_validation' => '2026-01-01T00:00:00Z',
+                'date_dernier_enregistrement' => '2026-03-01T00:00:00Z', 'dernier_historique' => ['nom_officiel' => 'Ancienne']],
+            ['id' => 2, 'instance_host' => 'a', 'tags_ids' => [1], 'date_derniere_validation' => '2026-03-01T01:00:00+01:00',
+                'date_dernier_enregistrement' => '2026-01-01T00:00:00Z', 'dernier_historique' => ['nom_officiel' => 'Récente']],
+            ['id' => 3, 'instance_host' => 'a', 'tags_ids' => [1], 'date_derniere_validation' => null,
+                'dernier_historique' => ['nom_officiel' => 'Sans date']],
+            ['id' => 4, 'instance_host' => 'a', 'tags_ids' => [1], 'date_derniere_validation' => 'invalide',
+                'date_dernier_enregistrement' => 'invalide', 'dernier_historique' => ['nom_officiel' => 'Z sans date']],
+        ];
+        $service = $this->service($distantes, $locale);
+        foreach ([
+            'validation_asc' => [3, 4, 1, $locale, 2],
+            'validation_desc' => [2, $locale, 1, 3, 4],
+            'modification_asc' => [3, 4, 2, $locale, 1],
+            'modification_desc' => [1, $locale, 2, 3, 4],
+        ] as $tri => $attendu) {
+            $plateformes = $service->getPlateformeParPage(1, null, null, $tri)['plateformes'];
+            self::assertSame($attendu, array_map(static fn(Plateforme|array $p) => $p instanceof Plateforme ? $p : $p['id'], $plateformes), $tri);
+        }
+    }
+
+    public function testDateLocaleManquanteEstPlusAncienneQuUneDateAvant1970(): void
+    {
+        $locale = new Plateforme();
+        $locale->addPlateformeHistorique((new PlateformeHistorique())->setAnnee(2026)->setNomOfficiel('Locale'));
+        $distantes = [['id' => 1, 'instance_host' => 'a', 'tags_ids' => [1],
+            'date_derniere_validation' => '1900-01-01T00:00:00Z', 'dernier_historique' => ['nom_officiel' => 'Distante']]];
+        $service = $this->service($distantes, $locale);
+
+        self::assertSame($locale, $service->getPlateformeParPage(1, null, null, 'validation_asc')['plateformes'][0]);
+        self::assertSame($locale, $service->getPlateformeParPage(1, null, null, 'validation_desc')['plateformes'][1]);
+    }
+
+    public function testTriParDateAvantPaginationEtAvecFiltres(): void
+    {
+        $distantes = [];
+        for ($i = 1; $i <= 21; ++$i) {
+            $distantes[] = [
+                'id' => $i, 'instance_host' => 'a', 'tags_ids' => [1],
+                'date_derniere_validation' => sprintf('2026-01-%02dT00:00:00Z', $i),
+                'dernier_historique' => ['nom_officiel' => sprintf('Plateforme %02d', $i)],
+            ];
+        }
+        $service = $this->service($distantes);
+        $page1 = $service->getPlateformeParPage(1, 'plateforme', [1], 'validation_desc');
+        $page2 = $service->getPlateformeParPage(2, 'plateforme', [1], 'validation_desc');
+        self::assertSame(21, $page1['total']);
+        self::assertSame(range(21, 2), array_column($page1['plateformes'], 'id'));
+        self::assertSame([1], array_column($page2['plateformes'], 'id'));
+    }
+
+    public function testTriInvalideEstRejete(): void
+    {
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\BadRequestHttpException::class);
+        $this->service([])->getPlateformeParPage(1, null, null, 'invalide');
+    }
+
     public function testRechercheEtTagsSurLesMoissonnees(): void
     {
         $distantes = [

@@ -1,8 +1,8 @@
 import { useContext, useEffect, useState } from "react";
 import { fetchPlateformeListeParPage, type PlateformeLight } from "../services/plateformeService";
-import { Alert, Autocomplete, Box, Button, Card, CardActions, CardContent, Checkbox, Container, Divider, FormControlLabel, FormGroup, LinearProgress, Link, List, Pagination, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Autocomplete, Box, Button, Card, CardActions, CardContent, Checkbox, Container, Divider, FormControlLabel, FormGroup, LinearProgress, Link, List, MenuItem, Pagination, Paper, Stack, TextField, Typography } from "@mui/material";
 import { Link as LinkRouter } from "react-router-dom";
-import { BarChart, Description, Done, Download, Group, Key, Launch, Save, Verified } from "@mui/icons-material";
+import { ArrowDownward, ArrowUpward, BarChart, Description, Done, Download, Group, Key, Launch, Save, Verified } from "@mui/icons-material";
 import { downloadAllPlateformes, downloadPlateformesByTag, downloadPlateformesByUnite, downloadSinglePlateforme } from "../services/exportService";
 import { AuthContext } from "../context/authContext";
 import { DictionnaireContext } from "../context/dictionnaireContext";
@@ -156,6 +156,9 @@ export function ListePlateforme() {
     const [tagsExport, setTagsExport] = useState<SelectOption[]>([]);
     const [uniteExport, setUniteExport] = useState<SelectOption[]>([]);
     const [recherche, setRecherche] = useState('');
+    const [critereTri, setCritereTri] = useState<'habituel' | 'validation' | 'modification'>('habituel');
+    const [ordreTri, setOrdreTri] = useState<'asc' | 'desc'>('desc');
+    const tri = critereTri === 'habituel' ? critereTri : `${critereTri}_${ordreTri}`;
     const [tagsSelectionnes, setTagsSelectionnes] = useState<number[]>([]);
     const [tagsDispo, setTagsDispo] = useState<{ id: number; nom: string, nombre_plateformes: number }[]>([]);
     const [page, setPage] = useState(1);
@@ -193,7 +196,7 @@ export function ListePlateforme() {
             setIsLoading(true);
             setErreurChargement(null);
             try {
-                const { plateformes, pages_total, tags_export, unites_export, filtres, instances_indisponibles } = await fetchPlateformeListeParPage(page, recherche, tagsSelectionnes.length ? tagsSelectionnes : null);
+                const { plateformes, pages_total, tags_export, unites_export, filtres, instances_indisponibles } = await fetchPlateformeListeParPage(page, recherche, tagsSelectionnes.length ? tagsSelectionnes : null, tri);
                 if (!actif) return;
                 const pagesDisponibles = Math.max(1, pages_total);
                 if (page > pagesDisponibles) {
@@ -220,7 +223,7 @@ export function ListePlateforme() {
         };
         fetchPlateformes();
         return () => { actif = false; };
-    }, [page, recherche, tagsSelectionnes, dictionnaireContext.tagsOptions, dictionnaireContext.uniteOptions]);
+    }, [page, recherche, tagsSelectionnes, tri, dictionnaireContext.tagsOptions, dictionnaireContext.uniteOptions]);
 
     return (
         <Container sx={{ py: 4 }}>
@@ -315,6 +318,43 @@ export function ListePlateforme() {
                             onChange={(_, newPage) => setPage(newPage)}
                         />
                     </Stack>
+                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 1, alignItems: { sm: "center" } }}>
+                        <TextField
+                            select
+                            size="small"
+                            label="Trier par"
+                            value={critereTri}
+                            onChange={(e) => {
+                                const valeur = e.target.value;
+                                if (valeur === 'habituel' || valeur === 'validation' || valeur === 'modification') {
+                                    setCritereTri(valeur);
+                                    setPage(1);
+                                }
+                            }}
+                            sx={{ minWidth: { sm: 260 } }}
+                        >
+                            <MenuItem value="habituel">Ordre alphabétique</MenuItem>
+                            <MenuItem value="validation">Dernière validation</MenuItem>
+                            <MenuItem value="modification">Dernier enregistrement</MenuItem>
+                        </TextField>
+                        {critereTri !== 'habituel' && (
+                            <Button
+                                variant="outlined"
+                                startIcon={ordreTri === 'desc' ? <ArrowDownward /> : <ArrowUpward />}
+                                onClick={() => {
+                                    setOrdreTri(ordre => ordre === 'desc' ? 'asc' : 'desc');
+                                    setPage(1);
+                                }}
+                            >
+                                {ordreTri === 'desc' ? "Plus récentes d'abord" : "Plus anciennes d'abord"}
+                            </Button>
+                        )}
+                    </Stack>
+                    {critereTri !== 'habituel' && (
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 2 }}>
+                            Les dates indisponibles sont considérées comme les plus anciennes.
+                        </Typography>
+                    )}
 
                     {isLoading ? (
                         <Typography component={'p'} variant="h6">Chargement...</Typography>

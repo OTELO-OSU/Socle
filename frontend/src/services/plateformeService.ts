@@ -67,12 +67,13 @@ export async function fetchPlateformePublique(): Promise<PlateformeLight[]> {
     return data.plateformes;
 }
 
-export async function fetchPlateformeListeParPage(page: number, recherche: string, tags: number[] | null = null) {
+export async function fetchPlateformeListeParPage(page: number, recherche: string, tags: number[] | null = null, tri = "habituel") {
     const { data } = await symfony.get<RetourFetchPlateformeParPage>('/plateforme', {
         params: {
             page: page,
             search: recherche,
-            tags: tags ? tags.join(',') : null
+            tags: tags ? tags.join(',') : null,
+            tri,
         }
     });
 

@@ -33,8 +33,10 @@ use Exception;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
+use Symfony\Component\String\UnicodeString;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -461,10 +463,14 @@ class PlateformeService
         return ['plateformes' => $plateformes];
     }
 
-    function getPlateformeParPage(int $page, ?string $search, ?array $tags): array
+    function getPlateformeParPage(int $page, ?string $search, ?array $tags, string $tri = 'habituel'): array
     {
         if ($this->security->getUser() === null) {
             throw new UnauthorizedHttpException('Bearer', $this->translator->trans('auth.exception.authentification_requise'));
+        }
+
+        if (!in_array($tri, ['habituel', 'validation_asc', 'validation_desc', 'modification_asc', 'modification_desc'], true)) {
+            throw new BadRequestHttpException('Critère de tri invalide.');
         }
 
         $offset = ($page - 1) * self::PLATEFORME_PAR_PAGE;
@@ -547,7 +553,43 @@ class PlateformeService
                 && (!$search || $this->plateformeMoissonneeCorrespondRecherche($plateforme, $search))
         );
         $plateformesAutorisees = array_merge($plateformesAutorisees, $plateformesDistantesFiltrees);
-        usort($plateformesAutorisees, static function (Plateforme|array $a, Plateforme|array $b): int {
+        usort($plateformesAutorisees, static function (Plateforme|array $a, Plateforme|array $b) use ($tri): int {
+            $nomA = (string) ($a instanceof Plateforme ? $a->getLastHistorique()->getNomOfficiel() : ($a['dernier_historique']['nom_officiel'] ?? ''));
+            $nomB = (string) ($b instanceof Plateforme ? $b->getLastHistorique()->getNomOfficiel() : ($b['dernier_historique']['nom_officiel'] ?? ''));
+
+            if ($tri === 'habituel') {
+                $nomNormaliseA = (new UnicodeString($nomA))->ascii()->lower()->toString();
+                $nomNormaliseB = (new UnicodeString($nomB))->ascii()->lower()->toString();
+                return strcmp($nomNormaliseA, $nomNormaliseB)
+                    ?: strcmp($nomA, $nomB)
+                    ?: (($a instanceof Plateforme ? $a->getId() : $a['id']) <=> ($b instanceof Plateforme ? $b->getId() : $b['id']))
+                    ?: (($a instanceof Plateforme ? '' : ($a['instance_host'] ?? '')) <=> ($b instanceof Plateforme ? '' : ($b['instance_host'] ?? '')));
+            }
+
+            $validation = str_starts_with($tri, 'validation_');
+            $timestamp = static function (Plateforme|array $plateforme) use ($validation): ?int {
+                if ($plateforme instanceof Plateforme) {
+                    $date = $validation ? $plateforme->getDateDerniereValidation() : $plateforme->getDateDernierEnregistrement();
+                    return $date?->getTimestamp();
+                }
+
+                $date = $plateforme[$validation ? 'date_derniere_validation' : 'date_dernier_enregistrement'] ?? null;
+                if (!is_string($date) || $date === '' || str_contains($date, "\0")) {
+                    return null;
+                }
+                $timestamp = strtotime($date);
+                return $timestamp === false ? null : $timestamp;
+            };
+            $dateA = $timestamp($a);
+            $dateB = $timestamp($b);
+            if ($dateA === null || $dateB === null) {
+                $comparaison = ($dateB === null) <=> ($dateA === null);
+            } else {
+                $comparaison = $dateA <=> $dateB;
+            }
+            if (str_ends_with($tri, '_desc')) $comparaison = -$comparaison;
+            if ($comparaison !== 0) return $comparaison;
+
             $pseudoA = ($a instanceof Plateforme ? $a->getPseudoId() : ($a['pseudoId'] ?? null)) ?? '';
             $pseudoB = ($b instanceof Plateforme ? $b->getPseudoId() : ($b['pseudoId'] ?? null)) ?? '';
 
@@ -557,10 +599,11 @@ class PlateformeService
             $comparaison = strcmp(mb_strtolower($pseudoA), mb_strtolower($pseudoB));
             if ($comparaison !== 0) return $comparaison;
 
-            $nomA = $a instanceof Plateforme ? $a->getLastHistorique()->getNomOfficiel() : ($a['dernier_historique']['nom_officiel'] ?? '');
-            $nomB = $b instanceof Plateforme ? $b->getLastHistorique()->getNomOfficiel() : ($b['dernier_historique']['nom_officiel'] ?? '');
+            $comparaison = ($nomA <=> $nomB) ?: (($a instanceof Plateforme ? $a->getId() : $a['id']) <=> ($b instanceof Plateforme ? $b->getId() : $b['id']));
+            if ($comparaison !== 0) return $comparaison;
 
-            return ($nomA <=> $nomB) ?: (($a instanceof Plateforme ? $a->getId() : $a['id']) <=> ($b instanceof Plateforme ? $b->getId() : $b['id']));
+            return ($a instanceof Plateforme ? '' : ($a['instance_host'] ?? ''))
+                <=> ($b instanceof Plateforme ? '' : ($b['instance_host'] ?? ''));
         });
 
         // Paginer après application des autorisations et fusion des deux sources.

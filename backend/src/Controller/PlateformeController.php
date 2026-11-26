@@ -35,7 +35,8 @@ final class PlateformeController extends AbstractController
             $tags = explode(',', $tags);
             $tags = array_map('intval', $tags);
         }
-        $plateformes = $this->plateformeService->getPlateformeParPage($page, $search, $tags);
+        $tri = $request->query->get('tri', 'habituel');
+        $plateformes = $this->plateformeService->getPlateformeParPage($page, $search, $tags, $tri);
         return $this->json($plateformes, 200, [], ['groups' => ['plateforme:list']]);
     }
 
