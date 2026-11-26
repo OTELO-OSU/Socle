@@ -715,7 +715,7 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
             </Box>
 
             <Typography variant="subtitle2" component="h3">
-                Personnel Technique Statutaire
+                Personnels IT statutaires de la plateforme
             </Typography>
             {personnelsItStatutaire.map((personnel) => (
                 <PersonnelCard
@@ -729,11 +729,11 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
             ))}
             {personnelsItStatutaire.length === 0 && (
                 <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel technique statutaire.
+                    Aucun personnel IT statutaires de la plateforme.
                 </Typography>
             )}
             <Typography variant="subtitle2" component="h3">
-                Personnel Technique CDD
+                Personnels IT CDD de la plateforme
             </Typography>
             {personnelsItCDD.map((personnel) => (
                 <PersonnelCard
@@ -747,11 +747,11 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
             ))}
             {personnelsItCDD.length === 0 && (
                 <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel technique CDD.
+                    Aucun personnel IT CDD de la plateforme.
                 </Typography>
             )}
             <Typography variant="subtitle2" component="h3">
-                Personnel Chercheur Statutaire
+                Personnels chercheurs statutaires opérants directement la plateforme
             </Typography>
             {personnelsChercheursStatutaires.map((personnel) => (
                 <PersonnelCard
@@ -765,11 +765,11 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
             ))}
             {personnelsChercheursStatutaires.length === 0 && (
                 <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel chercheur statutaire.
+                    Aucun personnel chercheur statutaire opérant directement la plateforme
                 </Typography>
             )}
             <Typography variant="subtitle2" component="h3">
-                Personnel Chercheur CDD
+                Personnels chercheurs CDD opérants directement la plateforme
             </Typography>
             {personnelsChercheursCDD.map((personnel) => (
                 <PersonnelCard
@@ -783,11 +783,11 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
             ))}
             {personnelsChercheursCDD.length === 0 && (
                 <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel chercheur CDD.
+                    Aucun personnel chercheur CDD opérant directement la plateforme.
                 </Typography>
             )}
             <Typography variant="subtitle2" component="h3">
-                Doctorants
+                Doctorants directement en formation auprès de la plateforme
             </Typography>
             {doctorants.map((personnel) => (
                 <PersonnelCard
@@ -801,13 +801,13 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
             ))}
             {doctorants.length === 0 && (
                 <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun doctorant.
+                    Aucun doctorant directement en formation auprès de la plateforme.
                 </Typography>
             )}
             {autres.length > 0 && (
                 <>
                     <Typography variant="subtitle2" component="h3">
-                        Autre
+                        Non déterminable
                     </Typography>
                     {autres.map((personnel) => (
                         <PersonnelCard
