@@ -73,6 +73,8 @@ class AgentService
                 u.prenom ILIKE :search
                 OR u.nom ILIKE :search
                 OR u.email ILIKE :search
+                OR u.prenom || \' \' || u.nom ILIKE :search
+                OR u.nom || \' \' || u.prenom ILIKE :search
             )');
 
                 $qb->setParameter('search', '%' . $search . '%');
@@ -403,7 +405,7 @@ class AgentService
 
             $roles = array_values(array_filter(
                 $user->getRoles(),
-                static fn (string $role): bool => $role !== 'ROLE_ADMIN'
+                static fn(string $role): bool => $role !== 'ROLE_ADMIN'
             ));
             if ($isAdmin) {
                 $roles[] = 'ROLE_ADMIN';
