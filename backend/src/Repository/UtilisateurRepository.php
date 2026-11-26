@@ -53,8 +53,7 @@ LEFT JOIN entite e
         WHERE ph.id = :plateforme_historique_id
     )
 WHERE (
-    u.roles::jsonb @> \'["ROLE_ADMIN"]\'::jsonb OR
-    (
+    e.id IS NOT NULL OR
         php.id IS NOT NULL AND (
             u.roles::jsonb @> \'["ROLE_DIR_OSU"]\'::jsonb OR
             u.roles::jsonb @> \'["ROLE_DIR_OSU_DELEGUE"]\'::jsonb OR
@@ -62,8 +61,6 @@ WHERE (
             php.responsable_technique = true OR
             php.responsable_plateforme = true
         )
-    ) OR
-    e.id IS NOT NULL
 )',
             ['plateforme_historique_id' => $plateformeHisto->getId()]
         )->fetchFirstColumn();
