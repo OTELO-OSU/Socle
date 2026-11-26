@@ -194,7 +194,6 @@ INSERT INTO public.entite (nom,acronyme,statut_juridique,employeur,laboratoire,c
 	 ('Institut de systématique, évolution, biodiversité','ISYEB',NULL,false,true,'UMR7205',false,false,NULL,NULL,NULL,'200511872M'),
 	 ('Centre de recherche en paléontologie, Paris','CR2P',NULL,false,true,'UMR7207',false,false,NULL,NULL,NULL,'200918558M'),
 	 ('Hydrosystèmes continentaux anthropisés - ressources, risques, restauration','HYCAR',NULL,false,true,'UMRHYCAR',false,false,NULL,NULL,NULL,'201822690P'),
-	 ('Institut d''écologie et des sciences de l''environnement de Paris','IEES',NULL,false,true,'UMR7618',false,false,NULL,NULL,NULL,'200517555P'),
 	 ('Laboratoire eau, environnement, systèmes urbains','LEESU',NULL,false,true,'UMR_MA102',false,false,NULL,NULL,NULL,'200920634U');
 INSERT INTO public.entite (nom,acronyme,statut_juridique,employeur,laboratoire,code_unite,universite,epic,categorie_id,directeur_id,ror_id,numero_rnsr) VALUES
 	 ('Centre d''enseignement et de recherche en environnement atmosphérique','CEREA',NULL,false,true,'UMRCEREA',false,false,NULL,NULL,NULL,'200320606P'),
