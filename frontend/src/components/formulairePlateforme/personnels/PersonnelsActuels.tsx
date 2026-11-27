@@ -383,9 +383,7 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
         ? "linear-gradient(90deg, #ede7f6 0%, #ffffff 100%)"
         : estResponsableTechnique
             ? "linear-gradient(90deg, #e8f5e9 0%, #ffffff 100%)"
-            : estResponsablePlateforme
-                ? "linear-gradient(90deg, #fff3e0 0%, #ffffff 100%)"
-                : "background.paper";
+            : "background.paper";
 
     const dictionnaireContext = useContext(DictionnaireContext);
     const { watch } = useFormContext();
@@ -543,7 +541,6 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
                 {(personnel.utilisateur.type_contrat_id || personnel.utilisateur.corps_id) && <Chip color="info" label={typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant)} size="small" />}
                 {estResponsableScientifique && <Chip color="secondary" label="Responsable scientifique" size="small" />}
                 {estResponsableTechnique && <Chip color="secondary" label="Responsable technique" size="small" />}
-                {estResponsablePlateforme && <Chip color="secondary" label="Responsable plateforme" size="small" />}
             </Box >
             <Box>
                 <IconButton color="primary" disabled={disabled} aria-label="Modifier la quotité" onClick={() => {
