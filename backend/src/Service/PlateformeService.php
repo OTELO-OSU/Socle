@@ -36,7 +36,10 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\String\UnicodeString;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -56,6 +59,8 @@ class PlateformeService
         #[Autowire(lazy: true)]
         private readonly HarvesterService $harvesterService,
         private readonly PlateformePseudoIdMappingService $pseudoIdMappingService,
+        private readonly CacheInterface $cache,
+        private readonly NormalizerInterface $normalizer,
     ) {}
 
     function getAnneeDeSaisieEnCours(): int
@@ -374,66 +379,75 @@ class PlateformeService
         return $pourcentage;
     }
 
-    function getPlateformePublique(): array
+    /**
+     * Les données publiques sont mises en cache pendant une heure.
+     * Les plateformes locales sont renvoyées sous forme de tableaux normalisés.
+     *
+     * @return array{plateformes: list<array>}
+     */
+    function getPlateformePublique(bool $localesSeulement = false): array
     {
-        $conn = $this->em->getConnection();
+        $plateformes = $this->cache->get('plateformes_publiques_locales_v1', function (ItemInterface $item): array {
+            $idsQb = $this->em->getConnection()->createQueryBuilder();
+            $idsQb
+                ->select('p.id AS plateforme_id', 'ph.nom_officiel AS tri_nom_officiel')
+                ->from('plateforme', 'p')
+                ->innerJoin('p', 'plateforme_historique', 'ph', 'ph.plateforme_id = p.id')
+                ->leftJoin('ph', 'plateforme_historique_personnel', 'pp', 'pp.plateforme_historique_id = ph.id')
+                ->leftJoin('pp', 'utilisateur', 'u', 'u.id = pp.utilisateur_id')
+                ->where('ph.annee = (SELECT MAX(ph2.annee) FROM plateforme_historique ph2 WHERE ph2.plateforme_id = p.id)')
+                ->andWhere('ph.brouillon = false')
+                ->groupBy('p.id, ph.nom_officiel')
+                ->orderBy('ph.nom_officiel', 'ASC');
 
-        // 1) Récupérer les IDs candidats selon la recherche (sans filtrage d'autorisation).
-        $idsQb = $conn->createQueryBuilder();
-        $idsQb
-            ->select('p.id AS plateforme_id', 'ph.nom_officiel AS tri_nom_officiel')
-            ->from('plateforme', 'p')
-            ->innerJoin('p', 'plateforme_historique', 'ph', 'ph.plateforme_id = p.id')
-            ->leftJoin('ph', 'plateforme_historique_personnel', 'pp', 'pp.plateforme_historique_id = ph.id')
-            ->leftJoin('pp', 'utilisateur', 'u', 'u.id = pp.utilisateur_id')
-            ->where('ph.annee = (SELECT MAX(ph2.annee) FROM plateforme_historique ph2 WHERE ph2.plateforme_id = p.id)')
-            ->andWhere('ph.brouillon = false');
-
-        $idsQb
-            ->groupBy('p.id, ph.nom_officiel')
-            ->orderBy('ph.nom_officiel', 'ASC');
-
-        $idRows = $idsQb->executeQuery()->fetchAllAssociative();
-        $plateformeIds = array_map(static fn(array $row): int => (int) $row['plateforme_id'], $idRows);
-
-        // 2) Charger les entités candidates puis appliquer le voter LIRE.
-        $plateformes = [];
-        if ($plateformeIds !== []) {
-            $plateformesCandidates = $this->em->getRepository(Plateforme::class)->findBy(['id' => $plateformeIds]);
-
-            // Conserver l'ordre défini par la requête IDs.
+            $idRows = $idsQb->executeQuery()->fetchAllAssociative();
+            $plateformeIds = array_map(static fn(array $row): int => (int) $row['plateforme_id'], $idRows);
+            $locales = $plateformeIds === [] ? [] : $this->em->getRepository(Plateforme::class)->findBy(['id' => $plateformeIds]);
             $ordreParId = array_flip($plateformeIds);
             usort(
-                $plateformesCandidates,
+                $locales,
                 static fn(Plateforme $a, Plateforme $b): int => ($ordreParId[$a->getId()] ?? PHP_INT_MAX) <=> ($ordreParId[$b->getId()] ?? PHP_INT_MAX)
             );
 
-            $plateformes = $plateformesCandidates;
-        }
+            $item->expiresAfter(3600);
+            return $this->normalizer->normalize($locales, 'json', ['groups' => ['plateforme:list:publique']]);
+        });
 
-        foreach ($this->em->getRepository(Harvester::class)->findAll() as $harvester) {
+        $harvesters = $localesSeulement ? [] : $this->em->getRepository(Harvester::class)->findAll();
+        foreach ($harvesters as $harvester) {
             $host = $harvester->getHost();
+            $cacheKey = 'plateformes_publiques_distantes_v1_' . substr(hash('sha256', json_encode([
+                $host, $harvester->getClientId(), $harvester->getClientSecret()
+            ], JSON_THROW_ON_ERROR)), 0, 29);
 
-            try {
-                $response = $this->httpClient->request('GET', "https://$host/api/hmt/plateformes/publiques", [
-                    'timeout' => 10,
-                    'headers' => [
-                        'Accept' => 'application/json',
-                        'Authorization' => 'Basic ' . base64_encode($harvester->getClientId() . ':' . $harvester->getClientSecret()),
-                    ],
-                ]);
-            } catch (TransportExceptionInterface) {
-                continue;
-            }
+            $plateformesDistantes = $this->cache->get($cacheKey, function (ItemInterface $item, bool &$save) use ($harvester, $host): array {
+                try {
+                    $response = $this->httpClient->request('GET', "https://$host/api/hmt/plateformes/publiques", [
+                        'timeout' => 10,
+                        'headers' => [
+                            'Accept' => 'application/json',
+                            'Authorization' => 'Basic ' . base64_encode($harvester->getClientId() . ':' . $harvester->getClientSecret()),
+                        ],
+                    ]);
+                } catch (TransportExceptionInterface) {
+                    $save = false;
+                    return [];
+                }
 
-            if ($response->getStatusCode() >= 400) {
-                continue;
-            }
+                if ($response->getStatusCode() >= 400) {
+                    $save = false;
+                    return [];
+                }
 
-            $plateformesDistantes = $response->toArray(false);
-            if (!is_array($plateformesDistantes) || !array_is_list($plateformesDistantes)) {
-                continue;
-            }
+                $distantes = $response->toArray(false);
+                if (!array_is_list($distantes)) {
+                    $save = false;
+                    return [];
+                }
+
+                $item->expiresAfter(3600);
+                return $distantes;
+            });
 
             foreach ($plateformesDistantes as &$plateformeDistante) {
                 if (is_array($plateformeDistante)) {
@@ -448,13 +462,9 @@ class PlateformeService
 
         usort(
             $plateformes,
-            static function (Plateforme|array $left, Plateforme|array $right): int {
-                $leftName = $left instanceof Plateforme
-                    ? $left->getLastHistorique()?->getNomOfficiel()
-                    : ($left['dernier_historique']['nom_officiel'] ?? null);
-                $rightName = $right instanceof Plateforme
-                    ? $right->getLastHistorique()?->getNomOfficiel()
-                    : ($right['dernier_historique']['nom_officiel'] ?? null);
+            static function (array $left, array $right): int {
+                $leftName = $left['dernier_historique']['nom_officiel'] ?? null;
+                $rightName = $right['dernier_historique']['nom_officiel'] ?? null;
 
                 return strcasecmp((string) $leftName, (string) $rightName);
             }

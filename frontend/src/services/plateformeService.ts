@@ -60,8 +60,9 @@ export type PlateformeCree = {
     plateforme_id: number;
 }
 
-export async function fetchPlateformePublique(): Promise<PlateformeLight[]> {
+export async function fetchPlateformePublique(local = false): Promise<PlateformeLight[]> {
     const { data } = await symfony.get<{ plateformes: PlateformeLight[] }>('/plateforme/publique', {
+        params: local ? { local: true } : undefined,
     });
 
     return data.plateformes;

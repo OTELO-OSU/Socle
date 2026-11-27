@@ -14,7 +14,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -32,7 +34,9 @@ class PlateformePseudoIdLocalTest extends TestCase
             $this->createStub(UniteService::class),
             $this->createStub(HttpClientInterface::class),
             $this->createStub(HarvesterService::class),
-            $mappings
+            $mappings,
+            new ArrayAdapter(),
+            $this->createStub(NormalizerInterface::class)
         );
     }
 

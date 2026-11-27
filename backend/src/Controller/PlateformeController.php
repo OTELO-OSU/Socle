@@ -41,9 +41,9 @@ final class PlateformeController extends AbstractController
     }
 
     #[Route('/plateforme/publique', methods: ['GET'])]
-    public function getPlateformePublique(): Response
+    public function getPlateformePublique(Request $request): Response
     {
-        $plateformes = $this->plateformeService->getPlateformePublique();
+        $plateformes = $this->plateformeService->getPlateformePublique($request->query->getBoolean('local'));
         return $this->json($plateformes, 200, [], ['groups' => ['plateforme:list:publique']]);
     }
 

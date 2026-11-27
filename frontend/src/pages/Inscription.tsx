@@ -51,13 +51,15 @@ export default function Inscription() {
     }, [searchParams]);
 
     useEffect(() => {
-        // Fetch la liste de plateforme publique
-        fetchPlateformePublique()
+        // Fetch la liste des plateformes publiques locales
+        fetchPlateformePublique(true)
             .then((plateformes) => {
                 if (plateformes.length > 0) {
                     const res = plateformes.map((plateforme) => ({
                         id: plateforme.id,
-                        nom: plateforme.dernier_historique?.nom_officiel,
+                        nom: plateforme.pseudoId
+                            ? `${plateforme.dernier_historique?.nom_officiel} (${plateforme.pseudoId})`
+                            : plateforme.dernier_historique?.nom_officiel,
                     }));
                     setPlateformes(res);
                     console.log(res);

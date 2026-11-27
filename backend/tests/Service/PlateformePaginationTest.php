@@ -19,6 +19,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -65,7 +67,7 @@ class PlateformePaginationTest extends TestCase
         ]);
         $pseudoIdMapping = $this->createStub(PlateformePseudoIdMappingService::class);
 
-        return new PlateformeService($em, $tags, $security, $this->createStub(TranslatorInterface::class), $unites, $this->createStub(HttpClientInterface::class), $harvester, $pseudoIdMapping);
+        return new PlateformeService($em, $tags, $security, $this->createStub(TranslatorInterface::class), $unites, $this->createStub(HttpClientInterface::class), $harvester, $pseudoIdMapping, new ArrayAdapter(), $this->createStub(NormalizerInterface::class));
     }
 
     public function testPaginationTrieLesDeuxSourcesAvantDecoupage(): void
