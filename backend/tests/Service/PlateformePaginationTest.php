@@ -94,7 +94,7 @@ class PlateformePaginationTest extends TestCase
         self::assertSame([], $page1['instances_indisponibles']);
     }
 
-    public function testTriAlphabetiqueParNomIgnorePseudoIdCasseEtAccents(): void
+    public function testTriAlphabetiqueParPseudoIdAlorsParNomIgnoreCasseEtAccents(): void
     {
         $locale = (new Plateforme())->setPseudoId('ZZZ');
         $locale->addPlateformeHistorique((new PlateformeHistorique())->setAnnee(2026)->setNomOfficiel('Alpha'));
@@ -108,7 +108,7 @@ class PlateformePaginationTest extends TestCase
         ];
         $plateformes = $this->service($distantes, $locale)->getPlateformeParPage(1, null, null)['plateformes'];
 
-        self::assertSame([$locale, 3, 2, 1], array_map(static fn(Plateforme|array $p) => $p instanceof Plateforme ? $p : $p['id'], $plateformes));
+        self::assertSame([1, $locale, 3, 2], array_map(static fn(Plateforme|array $p) => $p instanceof Plateforme ? $p : $p['id'], $plateformes));
     }
 
     public function testTriParDatesMixePlateformesLocalesEtDistantesEtTraiteLesDatesManquantesCommeLesPlusAnciennes(): void

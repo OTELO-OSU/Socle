@@ -490,7 +490,7 @@ class PlateformeService
         // 1) Récupérer les IDs candidats selon la recherche (sans filtrage d'autorisation).
         $idsQb = $conn->createQueryBuilder();
         $idsQb
-            ->select('p.id AS plateforme_id', 'ph.nom_officiel AS tri_nom_officiel')
+            ->select('p.id AS plateforme_id', 'ph.nom_officiel AS tri_nom_officiel', 'p.pseudo_id AS tri_pseudo_id')
             ->from('plateforme', 'p')
             ->innerJoin('p', 'plateforme_historique', 'ph', 'ph.plateforme_id = p.id')
             ->leftJoin('ph', 'plateforme_historique_personnel', 'pp', 'pp.plateforme_historique_id = ph.id')
@@ -524,8 +524,10 @@ class PlateformeService
         }
 
         $idsQb
-            ->groupBy('p.id, ph.nom_officiel')
-            ->orderBy('ph.nom_officiel', 'ASC');
+            ->groupBy('p.id, ph.nom_officiel, p.pseudo_id')
+            ->orderBy('p.pseudo_id IS NULL', 'ASC')
+            ->addOrderBy('p.pseudo_id', 'ASC')
+            ->addOrderBy('ph.nom_officiel', 'ASC');
 
         $idRows = $idsQb->executeQuery()->fetchAllAssociative();
         $plateformeIds = array_map(static fn(array $row): int => (int) $row['plateforme_id'], $idRows);
@@ -568,6 +570,15 @@ class PlateformeService
             $nomB = (string) ($b instanceof Plateforme ? $b->getLastHistorique()->getNomOfficiel() : ($b['dernier_historique']['nom_officiel'] ?? ''));
 
             if ($tri === 'habituel') {
+                $pseudoA = ($a instanceof Plateforme ? $a->getPseudoId() : ($a['pseudoId'] ?? null)) ?? '';
+                $pseudoB = ($b instanceof Plateforme ? $b->getPseudoId() : ($b['pseudoId'] ?? null)) ?? '';
+                
+                $comparaison = ($pseudoA === '') <=> ($pseudoB === '');
+                if ($comparaison !== 0) return $comparaison;
+                
+                $comparaison = strcmp(mb_strtolower($pseudoA), mb_strtolower($pseudoB));
+                if ($comparaison !== 0) return $comparaison;
+                
                 $nomNormaliseA = (new UnicodeString($nomA))->ascii()->lower()->toString();
                 $nomNormaliseB = (new UnicodeString($nomB))->ascii()->lower()->toString();
                 return strcmp($nomNormaliseA, $nomNormaliseB)
