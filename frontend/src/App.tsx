@@ -3,7 +3,7 @@ import Home from './pages/Home'
 import HeaderAppBar from './components/HeaderAppBar'
 import Connexion from './pages/Connexion'
 import { Alert, Box, CircularProgress, Link, Snackbar, Toolbar } from '@mui/material'
-import { useContext, useEffect } from 'react'
+import { lazy, Suspense, useContext, useEffect } from 'react'
 import { SnackbarContext } from './context/snackbarContext'
 import Inscription from './pages/Inscription'
 import VerificationMailCallback from './pages/VerificationMailCallback'
@@ -29,6 +29,10 @@ import ResetMdp from './pages/ResetMdp'
 import ApplicationSettingsAdmin from './pages/ApplicationSettingsAdmin'
 import NommageLocalAdmin from './pages/NommageLocalAdmin'
 import { useAppVersion } from './hook/useAppVersion'
+import TableauDeBordAdmin from './pages/TableauDeBordAdmin'
+
+// Chargé à la demande : la bibliothèque de graphiques n'alourdit pas le reste de l'application
+const TableauxDeBord = lazy(() => import('./tableauDeBord/TableauxDeBord'))
 
 function App() {
   const snackbarContext = useContext(SnackbarContext);
@@ -107,8 +111,10 @@ function App() {
                 <Route path="tags" element={<TagsAdmin />} />
                 <Route path="harvester" element={<HarvesterAdmin />} />
                 <Route path="parametres" element={<ApplicationSettingsAdmin />} />
+                <Route path="tableaux-de-bord" element={<TableauDeBordAdmin />} />
               </Route>
               <Route path="/plateforme" element={<ListePlateforme />} />
+              <Route path="/tableaux-de-bord" element={<Suspense fallback={<CircularProgress sx={{ m: 4 }} />}><TableauxDeBord /></Suspense>} />
               <Route path="/plateforme/edition" element={<ModificationPlateforme />} />
             </Routes>
           )}

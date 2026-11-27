@@ -1,10 +1,11 @@
-.PHONY: help dev-build dev-up dev-down up down bash console composer migrate populate create-admin jwt-generate cache-clear test
+.PHONY: help dev-build dev-up dev-down up down bash console composer migrate populate create-admin jwt-generate cache-clear test demo-tableaux build-local
 
 help:
 	@echo "Commandes disponibles :"
 	@echo ""
 	@echo "  Build :"
 	@echo "    make dev-build       - Construire les images de développement"
+	@echo "    make build-local     - Construire les images de production depuis le code local (au lieu de ghcr.io)"
 	@echo ""
 	@echo "  Docker Compose :"
 	@echo "    make up              - Démarrer les conteneurs de production"
@@ -21,6 +22,7 @@ help:
 	@echo "    make create-admin    - Créer un administrateur"
 	@echo "    make jwt-generate    - Générer les clés JWT"
 	@echo "    make cache-clear     - Vider le cache Symfony"
+	@echo "    make demo-tableaux   - Créer des données fictives pour essayer les tableaux de bord (base vide uniquement)"
 	@echo ""
 	@echo "  Tests :"
 	@echo "    make test            - Lancer les tests PHPUnit"
@@ -28,6 +30,9 @@ help:
 # Build
 dev-build:
 	docker compose -f docker-compose.dev.yml build --build-arg APP_ENV=dev php nginx
+
+build-local:
+	docker compose -f docker-compose.yml -f docker-compose.build.yml build
 
 # Docker Compose
 dev-up:
@@ -66,6 +71,9 @@ jwt-generate:
 
 cache-clear:
 	docker compose exec php php bin/console cache:clear
+
+demo-tableaux:
+	docker compose exec php php bin/console app:tableau-de-bord:demo
 
 # Tests
 test:

@@ -1,0 +1,15 @@
+# Surcharge pour construire localement les images nginx et php à partir du code du dépôt
+# (au lieu de télécharger les images publiées sur ghcr.io) : utile pour essayer une branche.
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml build
+# Les images construites portent le même nom : les autres cibles du makefile les utilisent ensuite.
+services:
+  nginx:
+    build:
+      context: .
+      dockerfile: ./docker/nginx/dockerfile
+  php:
+    build:
+      context: .
+      dockerfile: ./docker/php-fpm/dockerfile
+      args:
+        APP_ENV: prod
