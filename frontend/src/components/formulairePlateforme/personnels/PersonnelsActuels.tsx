@@ -25,6 +25,8 @@ type PersonnelActuelFormValue = {
 };
 
 const PERSONNELS_FIELD_NAME = "personnels";
+const COULEUR_RESPONSABLE_SCIENTIFIQUE = "#ede7f6";
+const COULEUR_RESPONSABLE_TECHNIQUE = "#e8f5e9";
 
 type DialogAjoutPersonnelProps = {
     onAdd: (personnel: PersonnelActuelFormValue) => void;
@@ -380,9 +382,9 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
     const estResponsableTechnique = personnel.responsable_technique;
     const estResponsablePlateforme = personnel.responsable_plateforme;
     const backgroundGradient = estResponsableScientifique
-        ? "linear-gradient(90deg, #ede7f6 0%, #ffffff 100%)"
+        ? `linear-gradient(90deg, ${COULEUR_RESPONSABLE_SCIENTIFIQUE} 0%, #ffffff 70%)`
         : estResponsableTechnique
-            ? "linear-gradient(90deg, #e8f5e9 0%, #ffffff 100%)"
+            ? `linear-gradient(90deg, ${COULEUR_RESPONSABLE_TECHNIQUE} 0%, #ffffff 70%)`
             : "background.paper";
 
     const dictionnaireContext = useContext(DictionnaireContext);
@@ -539,8 +541,8 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
                     personnel.quotite !== null && <Chip label={`${personnel.quotite}%`} size="small" />
                 }
                 {(personnel.utilisateur.type_contrat_id || personnel.utilisateur.corps_id) && <Chip color="info" label={typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant)} size="small" />}
-                {estResponsableScientifique && <Chip color="secondary" label="Responsable scientifique" size="small" />}
-                {estResponsableTechnique && <Chip color="secondary" label="Responsable technique" size="small" />}
+                {estResponsableScientifique && <Chip sx={{ bgcolor: COULEUR_RESPONSABLE_SCIENTIFIQUE }} label="Responsable scientifique" size="small" />}
+                {estResponsableTechnique && <Chip sx={{ bgcolor: COULEUR_RESPONSABLE_TECHNIQUE }} label="Responsable technique" size="small" />}
             </Box >
             <Box>
                 <IconButton color="primary" disabled={disabled} aria-label="Modifier la quotité" onClick={() => {
