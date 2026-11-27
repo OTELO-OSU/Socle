@@ -308,6 +308,7 @@ export function ListePlateforme() {
                         <TextField
                             type="text"
                             placeholder="Rechercher une plateforme..."
+                            helperText="Recherchez aussi par responsable scientifique ou technique."
                             value={recherche}
                             onChange={(e) => { setRecherche(e.target.value); setPage(1); }}
                             sx={{ width: '55%' }}

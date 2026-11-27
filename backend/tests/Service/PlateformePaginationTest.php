@@ -26,12 +26,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PlateformePaginationTest extends TestCase
 {
-    private function service(array $distantes, ?Plateforme $locale = null, array $instancesIndisponibles = []): PlateformeService
+    private function service(array $distantes, ?Plateforme $locale = null, array $instancesIndisponibles = [], ?QueryBuilder $query = null): PlateformeService
     {
         $result = $this->createStub(Result::class);
         $result->method('fetchAllAssociative')->willReturn($locale ? [['plateforme_id' => 42]] : []);
-        $query = $this->createStub(QueryBuilder::class);
-        foreach (['select', 'from', 'innerJoin', 'leftJoin', 'where', 'andWhere', 'setParameter', 'groupBy', 'orderBy'] as $method) {
+        $query ??= $this->createStub(QueryBuilder::class);
+        foreach (['select', 'from', 'innerJoin', 'leftJoin', 'where', 'groupBy', 'orderBy'] as $method) {
             $query->method($method)->willReturnSelf();
         }
         $query->method('executeQuery')->willReturn($result);
@@ -192,6 +192,39 @@ class PlateformePaginationTest extends TestCase
         }
         self::assertSame(1, $service->getPlateformeParPage(1, 'xyz', [2])['total']);
         self::assertSame([1, 1], array_column($service->getPlateformeParPage(1, null, null)['filtres'], 'nombre_plateformes'));
+    }
+
+    public function testRechercheParNomCompletDesResponsablesMoissonnes(): void
+    {
+        $distantes = [
+            ['id' => 1, 'instance_host' => 'a', 'tags_ids' => [1],
+                'dernier_historique' => ['nom_officiel' => 'Une plateforme', 'personnels' => [
+                    ['responsable_scientifique' => true, 'utilisateur' => ['prenom' => 'Alice', 'nom' => 'Martin']],
+                    ['responsable_technique' => true, 'utilisateur' => ['prenom' => 'Émile', 'nom' => 'Dupont']],
+                    ['responsable_technique' => false, 'responsable_scientifique' => false, 'utilisateur' => ['prenom' => 'Jean', 'nom' => 'Durand']],
+                ]]],
+        ];
+        $service = $this->service($distantes);
+
+        foreach (['alice', 'martin', 'Alice Martin', 'MARTIN ALICE', 'Émile Dupont', 'dupont émile'] as $search) {
+            self::assertSame(1, $service->getPlateformeParPage(1, $search, null)['total'], $search);
+        }
+        self::assertSame(0, $service->getPlateformeParPage(1, 'Jean Durand', null)['total']);
+        self::assertSame(0, $service->getPlateformeParPage(1, 'Alice Dupont', null)['total']);
+    }
+
+    public function testRechercheLocaleParNomCompletDesResponsables(): void
+    {
+        $query = $this->createMock(QueryBuilder::class);
+        $query->expects(self::once())->method('andWhere')->with(self::callback(static function (string $sql): bool {
+            return str_contains($sql, "COALESCE(u.prenom, '') || ' ' || COALESCE(u.nom, '')")
+                && str_contains($sql, "COALESCE(u.nom, '') || ' ' || COALESCE(u.prenom, '')")
+                && str_contains($sql, 'pp.responsable_scientifique = true')
+                && str_contains($sql, 'pp.responsable_technique = true');
+        }))->willReturnSelf();
+        $query->expects(self::once())->method('setParameter')->with('search', '%Alice Martin%')->willReturnSelf();
+
+        $this->service([], query: $query)->getPlateformeParPage(1, 'Alice Martin', null);
     }
 
     public function testListePartielleConserveLesPlateformesEtSignaleLesInstances(): void

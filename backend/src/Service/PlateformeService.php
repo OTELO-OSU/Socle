@@ -512,6 +512,8 @@ class PlateformeService
                         u.prenom ILIKE :search
                         OR u.nom ILIKE :search
                         OR u.email ILIKE :search
+                        OR (COALESCE(u.prenom, \'\') || \' \' || COALESCE(u.nom, \'\')) ILIKE :search
+                        OR (COALESCE(u.nom, \'\') || \' \' || COALESCE(u.prenom, \'\')) ILIKE :search
                     )
                     AND (
                         pp.responsable_scientifique = true
@@ -697,6 +699,10 @@ class PlateformeService
                 foreach (['prenom', 'nom', 'email'] as $champ) {
                     $champs[] = $personnel['utilisateur'][$champ] ?? '';
                 }
+                $prenom = $personnel['utilisateur']['prenom'] ?? '';
+                $nom = $personnel['utilisateur']['nom'] ?? '';
+                $champs[] = $prenom . ' ' . $nom;
+                $champs[] = $nom . ' ' . $prenom;
             }
         }
         foreach ($champs as $champ) {
