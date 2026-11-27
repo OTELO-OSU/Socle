@@ -229,39 +229,39 @@ export function ListePlateforme() {
         <Container sx={{ py: 4 }}>
             <Typography variant="h5" component={"h1"}>Liste des plateformes</Typography>
             {(authContext?.estAdmin || authContext?.estDu || tagsExport.length > 0) && (
-                <Stack direction="row" spacing={2} sx={{ my: 2, alignItems: "center", flexWrap: "wrap", rowGap: 2 }}>
+                <Stack direction="row" sx={{ my: 2, alignItems: "center", flexWrap: "wrap", gap: 2 }}>
                     {authContext?.estAdmin && (
                         <Button variant="contained" startIcon={<Download />} disabled={exportEnCours} onClick={() => lancerExport(downloadAllPlateformes)}>
                             Tout exporter
                         </Button>
                     )}
                     {tagsExport.length > 0 && (
-                        <>
+                        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ flex: "1 1 400px", minWidth: 0, maxWidth: "100%", alignItems: { sm: "center" } }}>
                             <Autocomplete
                                 options={tagsExport}
                                 size="small"
                                 onChange={(_event, newValue) => setExportTagId(newValue?.value.toString() || '')}
-                                sx={{ width: 140 }}
+                                sx={{ flex: 1, minWidth: 0, width: { xs: "100%", sm: "auto" } }}
                                 renderInput={(params) => <TextField {...params} label="Tag" />}
                             />
                             <Button variant="outlined" startIcon={<Download />} disabled={exportEnCours || !tagIdValide} onClick={() => lancerExport(() => downloadPlateformesByTag(Number(exportTagId)))}>
                                 Exporter par tag
                             </Button>
-                        </>
+                        </Stack>
                     )}
                     {(authContext?.estAdmin || authContext?.estDu) && (
-                        <>
+                        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ flex: "1 1 400px", minWidth: 0, maxWidth: "100%", alignItems: { sm: "center" } }}>
                             <Autocomplete
                                 options={uniteExport}
                                 size="small"
                                 onChange={(_event, newValue) => setExportLaboId(newValue?.value.toString() || '')}
-                                sx={{ width: 140 }}
+                                sx={{ flex: 1, minWidth: 0, width: { xs: "100%", sm: "auto" } }}
                                 renderInput={(params) => <TextField {...params} label="Unité" />}
                             />
                             <Button variant="outlined" startIcon={<Download />} disabled={exportEnCours || !laboIdValide} onClick={() => lancerExport(() => downloadPlateformesByUnite(exportLaboId ? Number(exportLaboId) : 0))}>
                                 Exporter par unité
                             </Button>
-                        </>
+                        </Stack>
                     )}
                 </Stack>
             )}
