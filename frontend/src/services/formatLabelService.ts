@@ -58,13 +58,21 @@ export const formatGradeLabel = (grade: Grade | null | undefined) => {
     return grade.nom
 }
 
+export const canClassifyPersonnel = (corps: string | null | undefined, typeContrat: string | null | undefined, doctorant: boolean | null | undefined): boolean => {
+    if (doctorant) {
+        return true;
+    }
+    // La classification nécessite le corps ET le type de contrat
+    return !!(corps && typeContrat);
+};
+
 export const typePersonnelLabel = (corps: string | null | undefined, typeContrat: string | null | undefined, doctorant: boolean | null | undefined) => {
     if (doctorant) {
         return "Doctorant"
     }
     let label = ""
     const listeIt = ["IR", "IE", "AI", "T", "AJT"];
-    const listeChercheur = ["DR", "PR", "CR", "PHYS", "PHYS-A", "ASTRO", "ASTRO-A"];
+    const listeChercheur = ["DR", "PR", "CR", "Phys", "Phys-A", "Astr", "Astr-A", "MCF"];
     if (listeIt.includes(corps || "")) {
         label += "IT"
     }
