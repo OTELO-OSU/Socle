@@ -461,7 +461,7 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
 
     return (
         <Box sx={{
-            p: 2, py: 1, my: 2, border: "1px solid", borderColor: "divider", borderRadius: 5, display: "flex", justifyContent: "space-between", gap: 2,
+            p: 2, py: 1, my: 1, border: "1px solid", borderColor: "divider", borderRadius: 2, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1,
             background: backgroundGradient,
         }}>
 
@@ -530,12 +530,13 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
 
 
             <Box sx={{
-                display: "flex", alignItems: "center", gap: 1
+                display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, minWidth: 0, overflowWrap: "anywhere",
             }}>
                 <Account />
-                <Typography>{personnel.utilisateur.nom}</Typography>
-                <Typography>{personnel.utilisateur.prenom}</Typography>
-                <Typography>{personnel.utilisateur.email}</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {personnel.utilisateur.nom} {personnel.utilisateur.prenom}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">{personnel.utilisateur.email}</Typography>
                 {
                     personnel.quotite !== null && <Chip label={`${personnel.quotite}%`} size="small" />
                 }
@@ -703,10 +704,19 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
         return label !== "IT Statutaire" && label !== "IT CDD" && label !== "Chercheur Statutaire" && label !== "Chercheur CDD" && label !== "Doctorant";
     });
 
+    const categories = [
+        { titre: "Personnels IT statutaires de la plateforme", personnels: personnelsItStatutaire },
+        { titre: "Personnels IT CDD de la plateforme", personnels: personnelsItCDD },
+        { titre: "Personnels chercheurs statutaires opérant directement la plateforme", personnels: personnelsChercheursStatutaires },
+        { titre: "Personnels chercheurs CDD opérant directement la plateforme", personnels: personnelsChercheursCDD },
+        { titre: "Doctorants directement en formation auprès de la plateforme", personnels: doctorants },
+        ...(autres.length > 0 ? [{ titre: "Non déterminable", personnels: autres }] : []),
+    ];
+
     return (
         <Box sx={{ p: 1 }}>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "bold" }}>
+            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 3 }}>
+                <Typography variant="h6" component="h2">
                     Personnels actuels
                 </Typography>
                 <Box sx={{ pointerEvents: disabled ? "none" : "auto" }}>
@@ -714,118 +724,34 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
                 </Box>
             </Box>
 
-            <Typography variant="subtitle2" component="h3">
-                Personnels IT statutaires de la plateforme
-            </Typography>
-            {personnelsItStatutaire.map((personnel) => (
-                <PersonnelCard
-                    key={personnel.utilisateur_id}
-                    personnel={personnel}
-                    onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                    onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                    onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                    disabled={disabled}
-                />
-            ))}
-            {personnelsItStatutaire.length === 0 && (
-                <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel IT statutaires de la plateforme.
-                </Typography>
-            )}
-            <Typography variant="subtitle2" component="h3">
-                Personnels IT CDD de la plateforme
-            </Typography>
-            {personnelsItCDD.map((personnel) => (
-                <PersonnelCard
-                    key={personnel.utilisateur_id}
-                    personnel={personnel}
-                    onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                    onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                    onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                    disabled={disabled}
-                />
-            ))}
-            {personnelsItCDD.length === 0 && (
-                <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel IT CDD de la plateforme.
-                </Typography>
-            )}
-            <Typography variant="subtitle2" component="h3">
-                Personnels chercheurs statutaires opérants directement la plateforme
-            </Typography>
-            {personnelsChercheursStatutaires.map((personnel) => (
-                <PersonnelCard
-                    key={personnel.utilisateur_id}
-                    personnel={personnel}
-                    onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                    onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                    onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                    disabled={disabled}
-                />
-            ))}
-            {personnelsChercheursStatutaires.length === 0 && (
-                <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel chercheur statutaire opérant directement la plateforme
-                </Typography>
-            )}
-            <Typography variant="subtitle2" component="h3">
-                Personnels chercheurs CDD opérants directement la plateforme
-            </Typography>
-            {personnelsChercheursCDD.map((personnel) => (
-                <PersonnelCard
-                    key={personnel.utilisateur_id}
-                    personnel={personnel}
-                    onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                    onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                    onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                    disabled={disabled}
-                />
-            ))}
-            {personnelsChercheursCDD.length === 0 && (
-                <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel chercheur CDD opérant directement la plateforme.
-                </Typography>
-            )}
-            <Typography variant="subtitle2" component="h3">
-                Doctorants directement en formation auprès de la plateforme
-            </Typography>
-            {doctorants.map((personnel) => (
-                <PersonnelCard
-                    key={personnel.utilisateur_id}
-                    personnel={personnel}
-                    onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                    onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                    onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                    disabled={disabled}
-                />
-            ))}
-            {doctorants.length === 0 && (
-                <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun doctorant directement en formation auprès de la plateforme.
-                </Typography>
-            )}
-            {autres.length > 0 && (
-                <>
-                    <Typography variant="subtitle2" component="h3">
-                        Non déterminable
-                    </Typography>
-                    {autres.map((personnel) => (
-                        <PersonnelCard
-                            key={personnel.utilisateur_id}
-                            personnel={personnel}
-                            onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                            onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                            onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                            disabled={disabled}
-                        />
-                    ))}
-                </>
-            )}
-            <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "bold", mt: 4 }}>
+            <Stack spacing={2.5}>
+                {categories.map((categorie) => (
+                    <Box component="section" key={categorie.titre}>
+                        <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600, mb: 1 }}>
+                            {categorie.titre}
+                        </Typography>
+                        {categorie.personnels.length === 0 ? (
+                            <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>
+                                Aucun agent dans cette catégorie.
+                            </Typography>
+                        ) : categorie.personnels.map((personnel) => (
+                            <PersonnelCard
+                                key={personnel.utilisateur_id}
+                                personnel={personnel}
+                                onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
+                                onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
+                                onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
+                                disabled={disabled}
+                            />
+                        ))}
+                    </Box>
+                ))}
+            </Stack>
+            <Typography variant="h6" component="h2" sx={{ mt: 4 }}>
                 Autres étudiants en formation longue sur la plateforme
             </Typography>
             <NombreTextFieldHint helperText="" name="nombre_autres_etudiants" label="Combien d’étudiants sont actuellement en formation directe auprès de la plateforme (stage recherche, Licence, Master, M2,BTS, DUT...) ?" />
-            <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "bold", mt: 4 }}>
+            <Typography variant="h6" component="h2" sx={{ mt: 4 }}>
                 Apprentis/alternants
             </Typography>
             <NombreTextFieldHint helperText="" name="nombre_apprentis_alternants" label="Combien d’apprentis/alternants sont actuellement en formation directe auprès de la plateforme ?" />
