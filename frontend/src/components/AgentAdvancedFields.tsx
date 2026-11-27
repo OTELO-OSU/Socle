@@ -17,6 +17,12 @@ import LayoutLabelHintInput from "./LayoutLabelHintInput";
 import type { Agent } from "../services/agentService";
 import { formatBapLabel, formatCnuLabel, formatCorpsLabel, formatEmployeurLabel, formatGradeLabel, formatSectionCnrsLabel, formatUniteLabel, formatUniversiteLabel } from "../services/formatLabelService";
 
+const requiredFieldSx = {
+    "& .MuiFormLabel-asterisk": {
+        color: "error.main",
+    },
+};
+
 type AgentAdvancedFieldsProps = {
     value: Agent;
     onChange: (next: Agent) => void;
@@ -63,6 +69,8 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
             <Stack direction="row" spacing={2}>
                 <TextField
                     label="Nom"
+                    required
+                    sx={requiredFieldSx}
                     value={value.nom}
                     onChange={(event) =>
                         onChange({
@@ -75,6 +83,8 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
                 />
                 <TextField
                     label="Prenom"
+                    required
+                    sx={requiredFieldSx}
                     value={value.prenom}
                     onChange={(event) =>
                         onChange({
@@ -89,6 +99,8 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
 
             <TextField
                 label="Email"
+                required
+                sx={requiredFieldSx}
                 type="email"
                 value={value.email}
                 onChange={(event) =>
@@ -111,7 +123,7 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
                 }}
                 disabled={disabled}
                 fullWidth
-                renderInput={(params) => <TextField {...params} label="Employeur" />}
+                renderInput={(params) => <TextField {...params} label="Employeur" required sx={requiredFieldSx} />}
             />
 
             <Autocomplete
@@ -124,12 +136,14 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
                 }}
                 disabled={disabled}
                 fullWidth
-                renderInput={(params) => <TextField {...params} label="Unite" />}
+                renderInput={(params) => <TextField {...params} label="Unite" required sx={requiredFieldSx} />}
             />
 
             <TextField
                 select
                 label="Type de contrat"
+                required
+                sx={requiredFieldSx}
                 value={value.type_contrat_id ?? ""}
                 onChange={(event) => {
                     const nextTypeContratId = event.target.value === "" ? null : Number(event.target.value);
@@ -147,7 +161,7 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
 
             {value.type_contrat_id && estCDD && (
                 <FormControl disabled={disabled}>
-                    <LayoutLabelHintInput label="Est-ce que l'agent est doctorant ?" helperText="">
+                    <LayoutLabelHintInput label="Est-ce que l'agent est doctorant ?" helperText="" required>
                         <RadioGroup
                             row
                             value={value.doctorant === null ? "" : value.doctorant ? "true" : "false"}
@@ -168,7 +182,7 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
                 <Autocomplete
                     options={dictionnaire.universite}
                     getOptionLabel={(option) => formatUniversiteLabel(option)}
-                    renderInput={(params) => <TextField {...params} label="Universite de rattachement" />}
+                    renderInput={(params) => <TextField {...params} label="Universite de rattachement" required sx={requiredFieldSx} />}
                     value={dictionnaire.universite.find((universite) => universite.id === value.universite_rattachement_id) ?? null}
                     onChange={(_, universite) => {
                         const nextUniversiteId = universite ? universite.id : null;
@@ -184,6 +198,8 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
                     <TextField
                         select
                         label="Corps"
+                        required
+                        sx={requiredFieldSx}
                         value={value.corps_id ?? ""}
                         onChange={(event) => {
                             const nextCorpsId = event.target.value === "" ? null : Number(event.target.value);
@@ -202,6 +218,8 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
                     <TextField
                         select
                         label="Grade"
+                        required
+                        sx={requiredFieldSx}
                         value={value.grade_id ?? ""}
                         onChange={(event) => {
                             const nextGradeId = event.target.value === "" ? null : Number(event.target.value);
