@@ -273,6 +273,11 @@ class PlateformeService
         if (!$plateformeHisto) throw new NotFoundHttpException($this->translator->trans('plateforme.exception.plateforme_nf'));
         if (!$this->security->isGranted('SAUVEGARDER', $plateformeHisto->getPlateforme())) throw new AccessDeniedHttpException($this->translator->trans('plateforme.exception.sauvegarder_plateforme'));
 
+        if ($dto->personnels !== null && $this->responsabilitesOntChange($plateformeHisto, $dto->personnels)
+            && !$this->security->isGranted(PlateformeVoter::GERER_RESPONSABLES_PERSONNEL, $plateforme)) {
+            throw new AccessDeniedHttpException($this->translator->trans('admin.exception.affilier_plateforme'));
+        }
+
         $anneeDto = $plateformeHisto->getAnnee();
         $anneeSaisie = $this->getAnneeDeSaisieEnCours();
 
@@ -300,6 +305,26 @@ class PlateformeService
             ],
             $instrumentsCrees
         );
+    }
+
+    private function responsabilitesOntChange(PlateformeHistorique $historique, array $personnels): bool
+    {
+        $existants = [];
+        foreach ($historique->getPlateformeHistoriquePersonnels() as $personnel) {
+            $existants[$personnel->getUtilisateur()->getId()] = $personnel;
+        }
+
+        foreach ($personnels as $personnel) {
+            $existant = $existants[$personnel['utilisateur_id']] ?? null;
+            if ((array_key_exists('responsable_scientifique', $personnel)
+                    && $personnel['responsable_scientifique'] !== ($existant?->isResponsableScientifique() ?? false))
+                || (array_key_exists('responsable_technique', $personnel)
+                    && $personnel['responsable_technique'] !== ($existant?->isResponsableTechnique() ?? false))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     function getPlateformePourcentage(PlateformeHistorique $plateformeHisto): float
@@ -1245,7 +1270,13 @@ class PlateformeService
                             if ($personnelExistant->getUtilisateur()->getId() == $nouveauItilisateurId) {
                                 $existeDeja = true;
                                 // Overrider la quotité
-                                $personnelExistant->setQuotite($perso["quotite"]);
+                                $personnelExistant->setQuotite($perso["quotite"] ?? null);
+                                if (array_key_exists('responsable_scientifique', $perso)) {
+                                    $personnelExistant->setResponsableScientifique($perso['responsable_scientifique']);
+                                }
+                                if (array_key_exists('responsable_technique', $perso)) {
+                                    $personnelExistant->setResponsableTechnique($perso['responsable_technique']);
+                                }
                                 break;
                             }
                         }
@@ -1254,10 +1285,10 @@ class PlateformeService
                             $newRecord->setPlateformeHistorique($plateformeHisto);
                             $utilisateur = $this->em->getReference(Utilisateur::class, $nouveauItilisateurId);
                             $newRecord->setUtilisateur($utilisateur);
-                            $newRecord->setResponsableScientifique(false);
-                            $newRecord->setResponsableTechnique(false);
+                            $newRecord->setResponsableScientifique($perso['responsable_scientifique'] ?? false);
+                            $newRecord->setResponsableTechnique($perso['responsable_technique'] ?? false);
                             $newRecord->setResponsablePlateforme(false);
-                            $newRecord->setQuotite($perso["quotite"]);
+                            $newRecord->setQuotite($perso["quotite"] ?? null);
                             $plateformeHisto->addPlateformeHistoriquePersonnel($newRecord);
                             $this->em->persist($newRecord);
                         }

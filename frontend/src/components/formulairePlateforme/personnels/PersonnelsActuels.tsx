@@ -1,4 +1,4 @@
-import { Box, Button, Card, CardActions, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Link, Stack, TextField, Typography } from "@mui/material";
+import { Box, Button, Card, CardActions, CardContent, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Link, Stack, TextField, Typography } from "@mui/material";
 import Account from '@mui/icons-material/AccountCircle';
 import ManageAccounts from "@mui/icons-material/ManageAccounts";
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
@@ -377,9 +377,10 @@ type PersonnelCardProps = {
     onDelete: () => void;
     onQuotaUpdate: (number: number | null) => void;
     onAgentUpdate: (agent: Agent) => void;
+    onResponsibilitiesUpdate: (responsable_scientifique: boolean, responsable_technique: boolean) => void;
 };
 
-function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disabled }: PersonnelCardProps & { disabled: boolean }) {
+function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, onResponsibilitiesUpdate, disabled }: PersonnelCardProps & { disabled: boolean }) {
     const estResponsableScientifique = personnel.responsable_scientifique;
     const estResponsableTechnique = personnel.responsable_technique;
     const estResponsablePlateforme = personnel.responsable_plateforme;
@@ -404,6 +405,9 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
     const [agentDialogOpen, setAgentDialogOpen] = useState(false);
     const [editableAgent, setEditableAgent] = useState<Agent | null>(null);
     const [isSavingAgent, setIsSavingAgent] = useState(false);
+    const [responsabilitiesDialogOpen, setResponsabilitiesDialogOpen] = useState(false);
+    const [responsableScientifiqueLocal, setResponsableScientifiqueLocal] = useState(estResponsableScientifique);
+    const [responsableTechniqueLocal, setResponsableTechniqueLocal] = useState(estResponsableTechnique);
     const snackbar = useContext(SnackbarContext);
 
     const handleOpenAgentDialog = () => {
@@ -459,6 +463,21 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
         } finally {
             setIsSavingAgent(false);
         }
+    };
+
+    const handleOpenResponsabilitiesDialog = () => {
+        setResponsableScientifiqueLocal(estResponsableScientifique);
+        setResponsableTechniqueLocal(estResponsableTechnique);
+        setResponsabilitiesDialogOpen(true);
+    };
+
+    const handleCloseResponsabilitiesDialog = () => {
+        setResponsabilitiesDialogOpen(false);
+    };
+
+    const handleSaveResponsibilities = () => {
+        onResponsibilitiesUpdate(responsableScientifiqueLocal, responsableTechniqueLocal);
+        setResponsabilitiesDialogOpen(false);
     };
 
     return (
@@ -530,6 +549,40 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
                 </Dialog>
             </Dialog>
 
+            <Dialog open={responsabilitiesDialogOpen} onClose={handleCloseResponsabilitiesDialog} fullWidth maxWidth="sm">
+                <DialogTitle>Définir les responsabilités</DialogTitle>
+                <DialogContent>
+                    <Stack spacing={2} sx={{ pt: 2 }}>
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={responsableScientifiqueLocal}
+                                    onChange={(event) => setResponsableScientifiqueLocal(event.target.checked)}
+                                />
+                            }
+                            label="Responsable scientifique"
+                        />
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={responsableTechniqueLocal}
+                                    onChange={(event) => setResponsableTechniqueLocal(event.target.checked)}
+                                />
+                            }
+                            label="Responsable technique"
+                        />
+                    </Stack>
+                </DialogContent>
+                <DialogActions>
+                    <Button color="inherit" onClick={handleCloseResponsabilitiesDialog}>
+                        Annuler
+                    </Button>
+                    <Button variant="contained" onClick={handleSaveResponsibilities}>
+                        Enregistrer
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
 
             <Box sx={{
                 display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, minWidth: 0, overflowWrap: "anywhere",
@@ -560,6 +613,9 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
                     setDialogOpen(true);
                 }}>
                     <Edit />
+                </IconButton>
+                <IconButton color="primary" disabled={disabled} aria-label="Modifier les responsabilités" onClick={handleOpenResponsabilitiesDialog} title="Modifier les responsabilités">
+                    <ManageAccounts />
                 </IconButton>
                 <IconButton color="primary" disabled={estResponsableScientifique || estResponsableTechnique || estResponsablePlateforme} onClick={onDelete}>
                     <Delete />
@@ -639,6 +695,29 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
         const updatedPersonnels = currentPersonnels.map((personnel) =>
             personnel.utilisateur_id === utilisateur_id
                 ? { ...personnel, utilisateur: agent }
+                : personnel
+        );
+
+        setValue(PERSONNELS_FIELD_NAME, updatedPersonnels, {
+            shouldDirty: true,
+            shouldTouch: true,
+            shouldValidate: true,
+        });
+    };
+
+    const handleUpdateResponsibilities = (
+        utilisateur_id: number,
+        responsable_scientifique: boolean,
+        responsable_technique: boolean
+    ) => {
+        const currentPersonnels = (getValues(PERSONNELS_FIELD_NAME) as PersonnelActuelFormValue[] | undefined) ?? [];
+        const updatedPersonnels = currentPersonnels.map((personnel) =>
+            personnel.utilisateur_id === utilisateur_id
+                ? {
+                    ...personnel,
+                    responsable_scientifique,
+                    responsable_technique,
+                }
                 : personnel
         );
 
@@ -771,6 +850,9 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
                                 onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
                                 onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
                                 onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
+                                onResponsibilitiesUpdate={(responsable_scientifique, responsable_technique) => 
+                                    handleUpdateResponsibilities(personnel.utilisateur_id, responsable_scientifique, responsable_technique)
+                                }
                                 disabled={disabled}
                             />
                         ))}

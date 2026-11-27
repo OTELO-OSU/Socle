@@ -90,7 +90,17 @@ class PlateformeHistoriqueDTO
                 new Assert\Optional([
                     new Assert\Type('integer'),
                     new Assert\Range(min: 0, max: 100),
-                ])
+                ]),
+                'responsable_scientifique' =>
+                new Assert\Optional([
+                    new Assert\NotNull(),
+                    new Assert\Type('boolean'),
+                ]),
+                'responsable_technique' =>
+                new Assert\Optional([
+                    new Assert\NotNull(),
+                    new Assert\Type('boolean'),
+                ]),
             ],
             allowExtraFields: true
         )
