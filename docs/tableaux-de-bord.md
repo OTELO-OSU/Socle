@@ -73,7 +73,7 @@ Toutes les commandes `make` (qui appellent `docker compose`) utilisent alors les
 cp .env.example .env          # puis renseigner les variables (voir l'exemple ci-dessous)
 make build-local              # construit les images nginx et php à partir du code local
 make up
-make jwt-generate
+make jwt-generate              # facultatif : le conteneur php crée les clés JWT s'il n'en trouve pas
 make migrate
 make populate                 # choisir l'OSU
 make create-admin
