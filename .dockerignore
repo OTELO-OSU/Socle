@@ -1,0 +1,21 @@
+# Contexte de build = racine du dépôt (voir docker-compose*.yml).
+# On n'envoie pas au démon Docker les dépendances et fichiers générés sur la machine hôte :
+# sur macOS, node_modules et vendor contiennent des binaires darwin-arm64 inutilisables dans les conteneurs Linux,
+# et backend/vendor écraserait celui installé par composer dans l'image (COPY /backend/ après composer install).
+.git
+.github
+.env
+.env.*
+**/.DS_Store
+**/.idea
+**/.vscode
+
+frontend/node_modules
+frontend/dist
+
+backend/vendor
+backend/var
+backend/.env.local
+backend/.env.*.local
+backend/config/jwt/*.pem
+backend/.phpunit.cache

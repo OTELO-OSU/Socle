@@ -1,0 +1,33 @@
+# Surcharge pour macOS sur puce Apple Silicon (M1 à M4) : tout tourne en arm64 natif, sans émulation.
+#
+# Les images publiées sur ghcr.io jusqu'ici sont construites en amd64 seulement : on construit
+# donc nginx et php localement. PostgreSQL et les images de base (php, node, nginx, composer)
+# sont des images officielles multi-architectures.
+#
+# Ajoutez dans .env :
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.macos.yml
+# puis : make build-local && make up
+services:
+  nginx:
+    image: socle-local/nginx:${APP_VERSION:-1.0.0}
+    platform: linux/arm64
+    build:
+      context: .
+      dockerfile: ./docker/nginx/dockerfile
+      platforms:
+        - linux/arm64
+
+  php:
+    image: socle-local/php:${APP_VERSION:-1.0.0}
+    platform: linux/arm64
+    build:
+      context: .
+      dockerfile: ./docker/php-fpm/dockerfile
+      platforms:
+        - linux/arm64
+      args:
+        APP_ENV: prod
+        APP_VERSION: ${APP_VERSION:-1.0.0}
+
+  database:
+    platform: linux/arm64
