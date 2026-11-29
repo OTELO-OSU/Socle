@@ -58,7 +58,16 @@ Les principaux intitulés de l'export Power BI sont reconnus comme synonymes (ex
 
 ## Essayer en local avec Docker
 
-Les images publiées sur ghcr.io ne contiennent pas encore ce module : construisez-les depuis votre copie du dépôt.
+Les images publiées sur ghcr.io ne contiennent pas encore ce module (et, jusqu'à la version 1.0.0, elles ne sont construites qu'en amd64) : construisez-les depuis votre copie du dépôt. Indiquez à Docker Compose quelle surcharge utiliser en ajoutant **une** de ces lignes dans `.env` :
+
+```sh
+# Mac Apple Silicon (M1 à M4) : tout en arm64 natif
+COMPOSE_FILE=docker-compose.yml:docker-compose.macos.yml
+# PC ou serveur Intel / AMD
+COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml
+```
+
+Toutes les commandes `make` (qui appellent `docker compose`) utilisent alors les images construites localement (`socle-local/nginx` et `socle-local/php`) : aucune image amd64 n'est téléchargée depuis ghcr.io.
 
 ```sh
 cp .env.example .env          # puis renseigner les variables (voir l'exemple ci-dessous)
@@ -71,6 +80,8 @@ make create-admin
 make demo-tableaux            # facultatif : données FICTIVES, base sans plateforme uniquement
 ```
 
+Sur Mac, Docker Desktop (ou OrbStack / Colima) doit être lancé. La première construction prend quelques minutes (compilation des extensions PHP `gd`, `zip`, `pdo_pgsql`). Le fichier `.dockerignore` évite d'envoyer dans l'image les `node_modules` et `vendor` éventuellement installés sur le Mac, qui contiennent des binaires macOS inutilisables sous Linux.
+
 Exemple de `.env` pour un poste local :
 
 ```sh
@@ -79,11 +90,12 @@ POSTGRES_PORT=127.0.0.1:55432
 POSTGRES_PASSWORD=un-mot-de-passe-local
 FRONT_HOST=http://localhost:8080
 API_URL=http://localhost:8080/api
-CORS_ALLOW_ORIGIN=^http://localhost:8080$$   # « $$ » = un « $ » échappé pour Docker Compose
+CORS_ALLOW_ORIGIN='^http://localhost:8080$'
 APP_SECRET=une-chaine-aleatoire
 JWT_PASSPHRASE=une-autre-chaine-aleatoire
 MAILER_DSN=null://null
 NOREPLY_EMAIL=noreply@localhost
+COMPOSE_FILE=docker-compose.yml:docker-compose.macos.yml
 ```
 
 Préfixer les ports par `127.0.0.1:` évite d'exposer nginx et PostgreSQL sur le réseau. En HTTP, utilisez `localhost` : le cookie de session est marqué `Secure`, et les navigateurs ne l'acceptent sur HTTP que pour `localhost`.

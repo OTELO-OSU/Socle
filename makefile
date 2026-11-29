@@ -31,8 +31,13 @@ help:
 dev-build:
 	docker compose -f docker-compose.dev.yml build --build-arg APP_ENV=dev php nginx
 
+# Utilise COMPOSE_FILE de .env s'il est défini (ex. docker-compose.macos.yml), sinon docker-compose.build.yml
 build-local:
-	docker compose -f docker-compose.yml -f docker-compose.build.yml build
+	@if grep -q '^COMPOSE_FILE=' .env 2>/dev/null; then \
+		docker compose build; \
+	else \
+		docker compose -f docker-compose.yml -f docker-compose.build.yml build; \
+	fi
 
 # Docker Compose
 dev-up:
