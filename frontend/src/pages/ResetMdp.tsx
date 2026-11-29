@@ -3,6 +3,7 @@ import { useContext, useEffect, useState } from "react";
 import { motDePasseOubliePhase2 } from "../services/authService";
 import { SnackbarContext } from "../context/snackbarContext";
 import { useNavigate } from "react-router-dom";
+import type { AxiosError } from "axios";
 
 export default function ResetMdp() {
 
@@ -74,7 +75,7 @@ export default function ResetMdp() {
             });
 
         } catch (e) {
-            const error = e as any;
+            const error = e as AxiosError<{ message?: string }>;
             snackbarContext?.trigger({
                 message: error.response?.data?.message || 'Une erreur est survenue',
                 couleur: 'error',

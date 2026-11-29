@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { symfony } from "../utils/axios";
 
 export type PseudoIdMapping = {
@@ -28,8 +29,8 @@ export async function fetchPseudoIdMapping(plateformeId: number, instanceHost?: 
         }
         const { data } = await symfony.get<PseudoIdMapping>(`/admin/plateforme/pseudo-id/${plateformeId}${params.toString() ? '?' + params.toString() : ''}`);
         return data;
-    } catch (error: any) {
-        if (error.response?.status === 404) {
+    } catch (error) {
+        if (isAxiosError(error) && error.response?.status === 404) {
             return null;
         }
         throw error;
