@@ -7,7 +7,7 @@ import DeconnexionIcon from '@mui/icons-material/Logout';
 import HomeWorkIcon from '@mui/icons-material/HomeWork';
 import AdminIcon from '@mui/icons-material/AdminPanelSettings';
 import { Link, Link as RouterLink } from 'react-router-dom'
-import { AccountCircle } from '@mui/icons-material';
+import { AccountCircle, Insights } from '@mui/icons-material';
 import { FRONT_URL } from '../utils/constante';
 import { ApplicationSettingsContext } from '../context/applicationSettingsContext';
 export default function HeaderAppBar() {
@@ -55,6 +55,11 @@ export default function HeaderAppBar() {
                     {isConnected &&
                         <Button nativeButton={false} component={Link} to="/plateforme" color='inherit' startIcon={<HomeWorkIcon />}>
                             Plateformes
+                        </Button>
+                    }
+                    {isConnected &&
+                        <Button nativeButton={false} component={Link} to="/tableaux-de-bord" color='inherit' startIcon={<Insights />}>
+                            Tableaux de bord
                         </Button>
                     }
                     {isConnected &&

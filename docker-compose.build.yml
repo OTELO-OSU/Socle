@@ -1,0 +1,21 @@
+# Surcharge : construit les images nginx et php à partir du code local au lieu de télécharger
+# celles publiées sur ghcr.io. Les images sont construites pour l'architecture de la machine
+# (arm64 sur Mac Apple Silicon, amd64 sur un PC/serveur Intel ou AMD).
+#
+# Pour que toutes les commandes (make up, make migrate...) l'utilisent, ajoutez dans .env :
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml
+# (sur Mac Apple Silicon, utilisez plutôt docker-compose.macos.yml)
+services:
+  nginx:
+    image: socle-local/nginx:${APP_VERSION:-1.0.0}
+    build:
+      context: .
+      dockerfile: ./docker/nginx/dockerfile
+  php:
+    image: socle-local/php:${APP_VERSION:-1.0.0}
+    build:
+      context: .
+      dockerfile: ./docker/php-fpm/dockerfile
+      args:
+        APP_ENV: prod
+        APP_VERSION: ${APP_VERSION:-1.0.0}

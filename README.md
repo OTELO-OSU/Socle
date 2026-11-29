@@ -85,3 +85,5 @@ make populate
 [Architecture](./docs/architecture.md)
 
 [Dictionnaire](./docs/dico.md)
+
+[Tableaux de bord](./docs/tableaux-de-bord.md)
