@@ -109,6 +109,7 @@ export function AgentAutocompleteField({
                 (rawOnChange as (next: Agent | null) => void)(newValue as Agent | null);
             }}
             getOptionLabel={getAgentLabel}
+            getOptionKey={(agent) => String(agent.id)}
             isOptionEqualToValue={(option, selectedValue) => option.id === selectedValue.id}
             filterOptions={(items) => items}
             renderInput={(params) => (

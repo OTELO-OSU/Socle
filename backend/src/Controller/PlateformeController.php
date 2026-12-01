@@ -35,14 +35,15 @@ final class PlateformeController extends AbstractController
             $tags = explode(',', $tags);
             $tags = array_map('intval', $tags);
         }
-        $plateformes = $this->plateformeService->getPlateformeParPage($page, $search, $tags);
+        $tri = $request->query->get('tri', 'habituel');
+        $plateformes = $this->plateformeService->getPlateformeParPage($page, $search, $tags, $tri);
         return $this->json($plateformes, 200, [], ['groups' => ['plateforme:list']]);
     }
 
     #[Route('/plateforme/publique', methods: ['GET'])]
-    public function getPlateformePublique(): Response
+    public function getPlateformePublique(Request $request): Response
     {
-        $plateformes = $this->plateformeService->getPlateformePublique();
+        $plateformes = $this->plateformeService->getPlateformePublique($request->query->getBoolean('local'));
         return $this->json($plateformes, 200, [], ['groups' => ['plateforme:list:publique']]);
     }
 
@@ -120,8 +121,11 @@ final class PlateformeController extends AbstractController
             return $this->json(['messageArray' => $errorMessages], 400);
         }
 
-        $this->plateformeService->sauvegarderPlateforme($dto, $brouillon);
-        return $this->json(['message' => $this->translator->trans('plateforme.succes.plateforme_sauvegardee')], 200);
+        $instrumentsCrees = $this->plateformeService->sauvegarderPlateforme($dto, $brouillon);
+        return $this->json([
+            'message' => $this->translator->trans('plateforme.succes.plateforme_sauvegardee'),
+            'instruments_crees' => $instrumentsCrees,
+        ], 200);
     }
 
     #[Route('/plateforme/test', methods: ['POST'])]

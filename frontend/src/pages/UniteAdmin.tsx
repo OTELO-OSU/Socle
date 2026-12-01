@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Typography } from "@mui/material";
+import { Alert, Box, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, TextField, Typography } from "@mui/material";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { fetchUnite, patchDirecteurUnite, switchDelegueDirOsu, type UniteDetail } from "../services/uniteService.ts";
 import { formatUniteLabel } from "../services/formatLabelService.ts";
@@ -185,6 +185,7 @@ function UniteCard({ unite, onUpdated }: UniteCardProps) {
 export default function UniteAdmin() {
     const [unites, setUnites] = useState<UniteDetail[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [recherche, setRecherche] = useState("");
 
     const fetchUnites = useCallback(async () => {
         setIsLoading(true);
@@ -202,17 +203,32 @@ export default function UniteAdmin() {
         fetchUnites();
     }, [fetchUnites]);
 
+    const normaliser = (valeur: string) => valeur.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const rechercheNormalisee = normaliser(recherche.trim());
+    const unitesFiltrees = unites.filter((unite) =>
+        normaliser(formatUniteLabel(unite)).includes(rechercheNormalisee)
+    );
+
     return (
         <AdminPageShell
             title="Gestion des unités"
             subtitle="Configure les directeurs et délégués pour chaque unité."
         >
-
+            <TextField
+                label="Rechercher une unité"
+                placeholder="Nom, acronyme ou code"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                fullWidth
+                sx={{ mb: 2 }}
+            />
             {isLoading ? (
                 <Typography component={'p'} variant="h6">Chargement...</Typography>
+            ) : unitesFiltrees.length === 0 ? (
+                <Typography variant="body1">Aucune unité trouvée.</Typography>
             ) : (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {unites.map((unite) => (
+                    {unitesFiltrees.map((unite) => (
                         <UniteCard key={unite.id} unite={unite} onUpdated={fetchUnites} />
                     ))}
                 </Box>

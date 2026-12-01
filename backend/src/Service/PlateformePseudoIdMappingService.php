@@ -27,8 +27,6 @@ class PlateformePseudoIdMappingService
         }
 
         $mapping->setPseudoIdMapped($pseudoId);
-        $mapping->setUpdatedAt(new \DateTimeImmutable());
-
         $this->em->persist($mapping);
         $this->em->flush();
 
@@ -52,6 +50,13 @@ class PlateformePseudoIdMappingService
         if ($mapping) {
             $this->em->remove($mapping);
             $this->em->flush();
+        }
+    }
+
+    public function removeLocalMappings(int $plateformeId): void
+    {
+        foreach ($this->repository->findBy(['plateformeId' => $plateformeId, 'instanceHost' => null]) as $mapping) {
+            $this->em->remove($mapping);
         }
     }
 

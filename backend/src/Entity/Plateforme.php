@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\PlateformeRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedName;
@@ -21,6 +22,17 @@ class Plateforme
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(['plateforme:list', 'plateforme:detail', 'plateforme:harvester', 'plateforme:list:publique'])]
     private ?string $pseudoId = null;
+
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Groups(['plateforme:list', 'plateforme:detail', 'plateforme:harvester', 'plateforme:list:publique'])]
+    #[SerializedName('date_dernier_enregistrement')]
+    private ?\DateTimeImmutable $dateDernierEnregistrement = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[Groups(['plateforme:list', 'plateforme:detail', 'plateforme:harvester', 'plateforme:list:publique'])]
+    #[SerializedName('date_derniere_validation')]
+    private ?\DateTimeImmutable $dateDerniereValidation = null;
 
     #[Groups(['plateforme:list', 'plateforme:detail', 'plateforme:harvester', 'plateforme:list:publique'])]
     #[SerializedName('dernier_historique')]
@@ -239,5 +251,15 @@ class Plateforme
         $this->ayantAcces = $ayantAcces;
 
         return $this;
+    }
+
+    public function getDateDernierEnregistrement(): ?\DateTimeImmutable
+    {
+        return $this->dateDernierEnregistrement;
+    }
+
+    public function getDateDerniereValidation(): ?\DateTimeImmutable
+    {
+        return $this->dateDerniereValidation;
     }
 }

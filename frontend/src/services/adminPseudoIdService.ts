@@ -2,18 +2,17 @@ import { isAxiosError } from "axios";
 import { symfony } from "../utils/axios";
 
 export type PseudoIdMapping = {
-    id: number;
+    id: number | null;
     plateformeId: number;
     instanceHost: string | null;
     pseudoIdMapped: string;
-    updatedAt: string;
 };
 
 export type PlateformeSelectOption = {
     id: number;
     nomOfficiel: string;
-    pseudoId: string;
-    instance_host?: string;
+    pseudoId: string | null;
+    instance_host?: string | null;
 };
 
 export async function fetchAllPseudoIdMappings(): Promise<PseudoIdMapping[]> {

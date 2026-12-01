@@ -1,5 +1,5 @@
 import { Box, Button, Card, Container, List, ListItem, ListItemText, Tab, Tabs, Typography } from "@mui/material";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useForm, type FieldError, FormProvider } from "react-hook-form";
 import { Presentation } from "../components/formulairePlateforme/Presentation";
 import { CustomTabPanel } from "../components/CustomTabPanel";
@@ -22,13 +22,15 @@ export default function ModificationPlateforme() {
     const [errorsArray, setErrorsArray] = useState<string[]>([]);
     const searchParams = new URLSearchParams(window.location.search);
     const [readonly, setReadonly] = useState(false);
+    const [enregistrementEnCours, setEnregistrementEnCours] = useState(false);
+    const enregistrementEnCoursRef = useRef(false);
     const methods = useForm<DernierHistorique>({
         defaultValues: {
             publications: []
         },
     });
     const estHarvestee = searchParams.get('harvester') === 'true' && !!searchParams.get('host');
-    const toutDesactive = estHarvestee || readonly;
+    const toutDesactive = estHarvestee || readonly || enregistrementEnCours;
 
     const {
         formState: { isDirty },
@@ -60,11 +62,31 @@ export default function ModificationPlateforme() {
         console.log(data);
     }
 
+    function appliquerIdsInstruments(instrumentsCrees: { id_client: number | string; id: number }[]) {
+        const ids = new Map(instrumentsCrees.map(({ id_client, id }) => [id_client, id]));
+        if (ids.size === 0) return;
+
+        const instruments = methods.getValues("instruments");
+        if (!instruments) return;
+
+        methods.setValue("instruments", instruments.map((instrument) => ({
+            ...instrument,
+            id: ids.get(instrument.id) ?? instrument.id,
+            mutualise_autre_instrument_ids: instrument.mutualise_autre_instrument_ids?.map(
+                (id) => ids.get(id) ?? id,
+            ),
+        })));
+    }
+
     async function sauvegarderAuBroullon() {
+        if (enregistrementEnCoursRef.current) return;
+        enregistrementEnCoursRef.current = true;
+        setEnregistrementEnCours(true);
         const data = methods.getValues();
         setErrorsArray([]);
         try {
             const res = await enregistrerPlateformeBrouillon(idPlateforme, data)
+            appliquerIdsInstruments(res.instruments_crees);
             snackbarContext?.trigger({
                 couleur: "success",
                 message: res.message,
@@ -77,15 +99,22 @@ export default function ModificationPlateforme() {
                 couleur: "error",
                 message: axiosError.response?.data.message || "Erreur lors de l'enregistrement au brouillon",
             })
+        } finally {
+            enregistrementEnCoursRef.current = false;
+            setEnregistrementEnCours(false);
         }
 
     }
 
     async function sauvegarder() {
+        if (enregistrementEnCoursRef.current) return;
+        enregistrementEnCoursRef.current = true;
+        setEnregistrementEnCours(true);
         const data = methods.getValues();
         setErrorsArray([]);
         try {
             const res = await enregistrerPlateformeValidee(idPlateforme, data)
+            appliquerIdsInstruments(res.instruments_crees);
             snackbarContext?.trigger({
                 couleur: "success",
                 message: res.message,
@@ -98,6 +127,9 @@ export default function ModificationPlateforme() {
                 couleur: "error",
                 message: "Erreur lors de l'enregistrement valide",
             })
+        } finally {
+            enregistrementEnCoursRef.current = false;
+            setEnregistrementEnCours(false);
         }
 
     }

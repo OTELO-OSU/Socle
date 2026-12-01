@@ -16,6 +16,7 @@ final class PlateformeVoter extends Voter
 {
     public const CREER = 'CREER';
     public const AFFILIER = 'AFFILIER';
+    public const GERER_RESPONSABLES_PERSONNEL = 'GERER_RESPONSABLES_PERSONNEL';
     public const TAG = 'TAG';
     public const LIRE = 'LIRE';
     public const READONLY = 'READONLY';
@@ -35,7 +36,7 @@ final class PlateformeVoter extends Voter
         $testA = in_array($attribute, [self::CREER, self::EXPORTER_ABSOLUMENT_TOUT])
             && $subject === Plateforme::class;
 
-        $testB = in_array($attribute, [self::LIRE, self::SAUVEGARDER, self::EXPORTER, self::AFFILIER, self::SUPPRIMER, self::TAG, self::READONLY])
+        $testB = in_array($attribute, [self::LIRE, self::SAUVEGARDER, self::EXPORTER, self::AFFILIER, self::GERER_RESPONSABLES_PERSONNEL, self::SUPPRIMER, self::TAG, self::READONLY])
             && $subject instanceof Plateforme;
 
         $testC = in_array($attribute, [self::EXPORT_UNITE])
@@ -149,6 +150,7 @@ final class PlateformeVoter extends Voter
                 $dernierHistorique = $subject->getLastHistorique();
                 if ($dernierHistorique->estUserResponsablePlateforme($user)) return true;
                 break;
+            case self::GERER_RESPONSABLES_PERSONNEL:
             case self::AFFILIER:
                 if (in_array('ROLE_ADMIN', $user->getRoles())) return true;
                 if (in_array('ROLE_DIR_OSU', $user->getRoles())) return true;
@@ -157,6 +159,7 @@ final class PlateformeVoter extends Voter
                 /** @var Plateforme $subject */
                 $unite = $subject->getLastHistorique()->getLaboratoireOperateur();
                 if ($unite && $unite->estUtilisateurDirOuDirDeleg($user)) return true;
+                if ($attribute === self::GERER_RESPONSABLES_PERSONNEL && $subject->getLastHistorique()->estUserResponsablePlateforme($user)) return true;
                 break;
             case self::SAUVEGARDER:
                 if (in_array('ROLE_ADMIN', $user->getRoles())) return true;

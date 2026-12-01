@@ -1,8 +1,8 @@
 import { useContext, useEffect, useState } from "react";
 import { fetchPlateformeListeParPage, type PlateformeLight } from "../services/plateformeService";
-import { Alert, Autocomplete, Box, Button, Card, CardActions, CardContent, Checkbox, Container, Divider, FormControlLabel, FormGroup, LinearProgress, Link, List, Pagination, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Autocomplete, Box, Button, Card, CardActions, CardContent, Checkbox, Container, Divider, FormControlLabel, FormGroup, LinearProgress, Link, List, MenuItem, Pagination, Paper, Stack, TextField, Typography } from "@mui/material";
 import { Link as LinkRouter } from "react-router-dom";
-import { BarChart, Description, Done, Download, Group, Key, Launch, Save, Verified } from "@mui/icons-material";
+import { ArrowDownward, ArrowUpward, BarChart, Description, Done, Download, Group, Key, Launch, Save, Verified } from "@mui/icons-material";
 import { downloadAllPlateformes, downloadPlateformesByTag, downloadPlateformesByUnite, downloadSinglePlateforme } from "../services/exportService";
 import { AuthContext } from "../context/authContext";
 import { DictionnaireContext } from "../context/dictionnaireContext";
@@ -14,6 +14,15 @@ function IconeTitre({ brouillon }: { brouillon: boolean }) {
     } else {
         return <Done />
     }
+}
+
+function afficherDate(date: string | null | undefined) {
+    if (date == null) return "Non disponible";
+    const valeur = new Date(date);
+    return Number.isNaN(valeur.getTime()) ? "Date invalide" : valeur.toLocaleString("fr-FR", {
+        dateStyle: "short",
+        timeStyle: "short",
+    });
 }
 
 function PlateformeCard({ plateforme, harvester, host }: { plateforme: PlateformeLight; harvester: boolean; host?: string }) {
@@ -117,16 +126,26 @@ function PlateformeCard({ plateforme, harvester, host }: { plateforme: Plateform
                         }
                     </Box>
                 </CardContent>
-                <CardActions>
-                    <Button nativeButton={false} component={LinkRouter} to={`/plateforme/edition?id=${plateforme.id}&harvester=${harvester}&host=${host}`} color="primary" sx={{ cursor: 'pointer' }}>
-                        <Launch fontSize="small" sx={{ mr: 0.5 }} />
-                        Voir les détails
-                    </Button>
-                    <Button nativeButton={false} component={Link} onClick={() => downloadSinglePlateforme({ plateformeId: plateforme.id, harvester: harvester, host: host! })} color="primary" sx={{ cursor: 'pointer' }}>
-                        <Download fontSize="small" sx={{ mr: 0.5 }} />
-                        Exporter
-                    </Button>
-                </CardActions>
+                <Box component="footer">
+                    <Box sx={{ px: 2, color: "text.secondary" }}>
+                        <Typography variant="body2">
+                            Dernier enregistrement : {afficherDate(plateforme.date_dernier_enregistrement)}
+                        </Typography>
+                        <Typography variant="body2">
+                            Dernière validation : {afficherDate(plateforme.date_derniere_validation)}
+                        </Typography>
+                    </Box>
+                    <CardActions>
+                        <Button nativeButton={false} component={LinkRouter} to={`/plateforme/edition?id=${plateforme.id}&harvester=${harvester}&host=${host}`} color="primary" sx={{ cursor: 'pointer' }}>
+                            <Launch fontSize="small" sx={{ mr: 0.5 }} />
+                            Voir les détails
+                        </Button>
+                        <Button nativeButton={false} component={Link} onClick={() => downloadSinglePlateforme({ plateformeId: plateforme.id, harvester: harvester, host: host! })} color="primary" sx={{ cursor: 'pointer' }}>
+                            <Download fontSize="small" sx={{ mr: 0.5 }} />
+                            Exporter
+                        </Button>
+                    </CardActions>
+                </Box>
             </Card >
         </>
     )
@@ -137,6 +156,9 @@ export function ListePlateforme() {
     const [tagsExport, setTagsExport] = useState<SelectOption[]>([]);
     const [uniteExport, setUniteExport] = useState<SelectOption[]>([]);
     const [recherche, setRecherche] = useState('');
+    const [critereTri, setCritereTri] = useState<'habituel' | 'validation' | 'modification'>('habituel');
+    const [ordreTri, setOrdreTri] = useState<'asc' | 'desc'>('desc');
+    const tri = critereTri === 'habituel' ? critereTri : `${critereTri}_${ordreTri}`;
     const [tagsSelectionnes, setTagsSelectionnes] = useState<number[]>([]);
     const [tagsDispo, setTagsDispo] = useState<{ id: number; nom: string, nombre_plateformes: number }[]>([]);
     const [page, setPage] = useState(1);
@@ -174,7 +196,7 @@ export function ListePlateforme() {
             setIsLoading(true);
             setErreurChargement(null);
             try {
-                const { plateformes, pages_total, tags_export, unites_export, filtres, instances_indisponibles } = await fetchPlateformeListeParPage(page, recherche, tagsSelectionnes.length ? tagsSelectionnes : null);
+                const { plateformes, pages_total, tags_export, unites_export, filtres, instances_indisponibles } = await fetchPlateformeListeParPage(page, recherche, tagsSelectionnes.length ? tagsSelectionnes : null, tri);
                 if (!actif) return;
                 const pagesDisponibles = Math.max(1, pages_total);
                 if (page > pagesDisponibles) {
@@ -201,45 +223,45 @@ export function ListePlateforme() {
         };
         fetchPlateformes();
         return () => { actif = false; };
-    }, [page, recherche, tagsSelectionnes, dictionnaireContext.tagsOptions, dictionnaireContext.uniteOptions]);
+    }, [page, recherche, tagsSelectionnes, tri, dictionnaireContext.tagsOptions, dictionnaireContext.uniteOptions]);
 
     return (
         <Container sx={{ py: 4 }}>
             <Typography variant="h5" component={"h1"}>Liste des plateformes</Typography>
             {(authContext?.estAdmin || authContext?.estDu || tagsExport.length > 0) && (
-                <Stack direction="row" spacing={2} sx={{ my: 2, alignItems: "center", flexWrap: "wrap", rowGap: 2 }}>
+                <Stack direction="row" sx={{ my: 2, alignItems: "center", flexWrap: "wrap", gap: 2 }}>
                     {authContext?.estAdmin && (
                         <Button variant="contained" startIcon={<Download />} disabled={exportEnCours} onClick={() => lancerExport(downloadAllPlateformes)}>
                             Tout exporter
                         </Button>
                     )}
                     {tagsExport.length > 0 && (
-                        <>
+                        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ flex: "1 1 400px", minWidth: 0, maxWidth: "100%", alignItems: { sm: "center" } }}>
                             <Autocomplete
                                 options={tagsExport}
                                 size="small"
                                 onChange={(_event, newValue) => setExportTagId(newValue?.value.toString() || '')}
-                                sx={{ width: 140 }}
+                                sx={{ flex: 1, minWidth: 0, width: { xs: "100%", sm: "auto" } }}
                                 renderInput={(params) => <TextField {...params} label="Tag" />}
                             />
                             <Button variant="outlined" startIcon={<Download />} disabled={exportEnCours || !tagIdValide} onClick={() => lancerExport(() => downloadPlateformesByTag(Number(exportTagId)))}>
                                 Exporter par tag
                             </Button>
-                        </>
+                        </Stack>
                     )}
                     {(authContext?.estAdmin || authContext?.estDu) && (
-                        <>
+                        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ flex: "1 1 400px", minWidth: 0, maxWidth: "100%", alignItems: { sm: "center" } }}>
                             <Autocomplete
                                 options={uniteExport}
                                 size="small"
                                 onChange={(_event, newValue) => setExportLaboId(newValue?.value.toString() || '')}
-                                sx={{ width: 140 }}
+                                sx={{ flex: 1, minWidth: 0, width: { xs: "100%", sm: "auto" } }}
                                 renderInput={(params) => <TextField {...params} label="Unité" />}
                             />
                             <Button variant="outlined" startIcon={<Download />} disabled={exportEnCours || !laboIdValide} onClick={() => lancerExport(() => downloadPlateformesByUnite(exportLaboId ? Number(exportLaboId) : 0))}>
                                 Exporter par unité
                             </Button>
-                        </>
+                        </Stack>
                     )}
                 </Stack>
             )}
@@ -251,77 +273,115 @@ export function ListePlateforme() {
                     Les totaux et les filtres ne tiennent pas compte de ces plateformes.
                 </Alert>
             )}
-                <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 3, alignItems: "flex-start" }}>
-                    <Paper component="aside" variant="outlined" sx={{ p: 2, width: { xs: "100%", md: 240 }, flexShrink: 0, boxSizing: "border-box" }}>
-                        <Typography component="h2" variant="h6">Filtrer par tag</Typography>
-                        <Typography variant="body2" color="text.secondary">Au moins un des tags sélectionnés</Typography>
-                        <FormGroup>
-                            {tagsDispo.map(tag => (
-                                <FormControlLabel
-                                    key={tag.id}
-                                    control={<Checkbox
-                                        checked={tagsSelectionnes.includes(tag.id)}
-                                        onChange={(_, checked) => {
-                                            setTagsSelectionnes(current => checked ? [...current, tag.id] : current.filter(id => id !== tag.id));
-                                            setPage(1);
-                                        }}
-                                    />}
-                                    label={<Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, width: "100%" }}>
-                                        <span>{tag.nom}</span>
-                                        <span>{tag.nombre_plateformes}</span>
-                                    </Box>}
-                                    sx={{ mr: 0, ".MuiFormControlLabel-label": { flex: 1, minWidth: 0 } }}
-                                />
-                            ))}
-                        </FormGroup>
-                        {dictionnaireContext.tags.length === 0 && <Typography variant="body2">Aucun tag disponible.</Typography>}
-                        {tagsSelectionnes.length > 0 && (
-                            <Button onClick={() => { setTagsSelectionnes([]); setPage(1); }}>
-                                Effacer les filtres
+            <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 3, alignItems: "flex-start" }}>
+                <Paper component="aside" variant="outlined" sx={{ p: 2, width: { xs: "100%", md: 240 }, flexShrink: 0, boxSizing: "border-box" }}>
+                    <Typography component="h2" variant="h6">Filtrer par tag</Typography>
+                    <Typography variant="body2" color="text.secondary">Au moins un des tags sélectionnés</Typography>
+                    <FormGroup>
+                        {tagsDispo.map(tag => (
+                            <FormControlLabel
+                                key={tag.id}
+                                control={<Checkbox
+                                    checked={tagsSelectionnes.includes(tag.id)}
+                                    onChange={(_, checked) => {
+                                        setTagsSelectionnes(current => checked ? [...current, tag.id] : current.filter(id => id !== tag.id));
+                                        setPage(1);
+                                    }}
+                                />}
+                                label={<Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, width: "100%" }}>
+                                    <Box component="span" sx={{ bgcolor: "primary.main", color: "primary.contrastText", px: 1, py: 0.5, borderRadius: 1 }}>{tag.nom}</Box>
+                                    <span>{tag.nombre_plateformes}</span>
+                                </Box>}
+                                sx={{ mr: 0, ".MuiFormControlLabel-label": { flex: 1, minWidth: 0 } }}
+                            />
+                        ))}
+                    </FormGroup>
+                    {dictionnaireContext.tags.length === 0 && <Typography variant="body2">Aucun tag disponible.</Typography>}
+                    {tagsSelectionnes.length > 0 && (
+                        <Button onClick={() => { setTagsSelectionnes([]); setPage(1); }}>
+                            Effacer les filtres
+                        </Button>
+                    )}
+                </Paper>
+                <Box sx={{ flex: 1, minWidth: 0, width: "100%" }}>
+                    <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} spacing={2} sx={{ my: 2, alignItems: "center" }}>
+                        <TextField
+                            type="text"
+                            placeholder="Rechercher une plateforme..."
+                            helperText="Recherchez aussi par responsable scientifique ou technique."
+                            value={recherche}
+                            onChange={(e) => { setRecherche(e.target.value); setPage(1); }}
+                            sx={{ width: '55%' }}
+                        />
+                        <Pagination
+                            count={totalPages}
+                            page={page}
+                            onChange={(_, newPage) => setPage(newPage)}
+                        />
+                    </Stack>
+                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 1, alignItems: { sm: "center" } }}>
+                        <TextField
+                            select
+                            size="small"
+                            label="Trier par"
+                            value={critereTri}
+                            onChange={(e) => {
+                                const valeur = e.target.value;
+                                if (valeur === 'habituel' || valeur === 'validation' || valeur === 'modification') {
+                                    setCritereTri(valeur);
+                                    setPage(1);
+                                }
+                            }}
+                            sx={{ minWidth: { sm: 260 } }}
+                        >
+                            <MenuItem value="habituel">Ordre alphabétique</MenuItem>
+                            <MenuItem value="validation">Dernière validation</MenuItem>
+                            <MenuItem value="modification">Dernier enregistrement</MenuItem>
+                        </TextField>
+                        {critereTri !== 'habituel' && (
+                            <Button
+                                variant="outlined"
+                                startIcon={ordreTri === 'desc' ? <ArrowDownward /> : <ArrowUpward />}
+                                onClick={() => {
+                                    setOrdreTri(ordre => ordre === 'desc' ? 'asc' : 'desc');
+                                    setPage(1);
+                                }}
+                            >
+                                {ordreTri === 'desc' ? "Plus récentes d'abord" : "Plus anciennes d'abord"}
                             </Button>
                         )}
-                    </Paper>
-                    <Box sx={{ flex: 1, minWidth: 0, width: "100%" }}>
-                        <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} spacing={2} sx={{ my: 2, alignItems: "center" }}>
-                            <TextField
-                                type="text"
-                                placeholder="Rechercher une plateforme..."
-                                value={recherche}
-                                onChange={(e) => { setRecherche(e.target.value); setPage(1); }}
-                                sx={{ width: '55%' }}
-                            />
-                            <Pagination
-                                count={totalPages}
-                                page={page}
-                                onChange={(_, newPage) => setPage(newPage)}
-                            />
-                        </Stack>
+                    </Stack>
+                    {critereTri !== 'habituel' && (
+                        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 2 }}>
+                            Les dates indisponibles sont considérées comme les plus anciennes.
+                        </Typography>
+                    )}
 
-                        {isLoading ? (
-                            <Typography component={'p'} variant="h6">Chargement...</Typography>
-                        ) : erreurChargement ? (
-                            <Typography color="error" role="alert">{erreurChargement}</Typography>
-                        ) : (
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                                {plateformes.map((plateforme) => (
-                                    <PlateformeCard key={`${plateforme.instance_host ?? 'local'}/${plateforme.id}`} harvester={!!plateforme.instance_host} host={plateforme.instance_host} plateforme={plateforme} />
-                                ))}
-                                {plateformes.length === 0 && (
-                                    <Typography variant="body1" sx={{ mb: 2 }}>
-                                        Aucune plateforme trouvée.
-                                    </Typography>
-                                )}
-                            </Box>
-                        )}
-                        <Button onClick={() => setPage((prev) => Math.max(prev - 1, 1))} disabled={page === 1}>
-                            Précédent
-                        </Button>
-                        <Typography variant="body2" component={'span'}> Page {page} sur {totalPages} </Typography>
-                        <Button onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))} disabled={page === totalPages}>
-                            Suivant
-                        </Button>
-                    </Box>
+                    {isLoading ? (
+                        <Typography component={'p'} variant="h6">Chargement...</Typography>
+                    ) : erreurChargement ? (
+                        <Typography color="error" role="alert">{erreurChargement}</Typography>
+                    ) : (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                            {plateformes.map((plateforme) => (
+                                <PlateformeCard key={`${plateforme.instance_host ?? 'local'}/${plateforme.id}`} harvester={!!plateforme.instance_host} host={plateforme.instance_host} plateforme={plateforme} />
+                            ))}
+                            {plateformes.length === 0 && (
+                                <Typography variant="body1" sx={{ mb: 2 }}>
+                                    Aucune plateforme trouvée.
+                                </Typography>
+                            )}
+                        </Box>
+                    )}
+                    <Button onClick={() => setPage((prev) => Math.max(prev - 1, 1))} disabled={page === 1}>
+                        Précédent
+                    </Button>
+                    <Typography variant="body2" component={'span'}> Page {page} sur {totalPages} </Typography>
+                    <Button onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))} disabled={page === totalPages}>
+                        Suivant
+                    </Button>
                 </Box>
+            </Box>
         </Container>
     );
 }

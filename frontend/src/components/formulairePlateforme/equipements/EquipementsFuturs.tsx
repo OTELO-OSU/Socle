@@ -13,9 +13,11 @@ import NombreTextField from "../../NombreTextField";
 function InstrumentFuturCard({
     instrument,
     onEdit,
+    onDelete,
 }: {
     instrument: Instrument;
     onEdit: (instrument: Instrument) => void;
+    onDelete: (id: Instrument["id"]) => void;
 }) {
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const open = Boolean(anchorEl);
@@ -118,7 +120,10 @@ function InstrumentFuturCard({
                         }}>
                             Modifier
                         </MenuItem>
-                        <MenuItem>Supprimer</MenuItem>
+                        <MenuItem onClick={() => {
+                            onDelete(instrument.id);
+                            setAnchorEl(null);
+                        }}>Supprimer</MenuItem>
                     </Menu>
                 </Box>
             </Box>
@@ -248,7 +253,7 @@ function DialogInstrumentFutur({
         }
 
         const newInstrument: Instrument = {
-            id: instrumentToEdit?.id ?? Date.now(),
+            id: instrumentToEdit?.id ?? `futur-${Date.now()}-${Math.random().toString(36).substring(2)}`,
             nom: data.nom ?? null,
             nombre: data.nombre ?? 1,
             marque: data.marque ?? null,
@@ -517,6 +522,11 @@ export function EquipementFuturs() {
                     key={instrument.id}
                     instrument={instrument}
                     onEdit={(instrumentToUpdate) => setInstrumentToEdit(instrumentToUpdate)}
+                    onDelete={(id) => {
+                        const equipements = getValues("instruments") as Instrument[] | undefined;
+                        const newEquipements = (equipements || []).filter((item) => item.id !== id);
+                        setValue("instruments", newEquipements);
+                    }}
                 />
             ))}
         </>

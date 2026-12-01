@@ -596,6 +596,47 @@ class PlateformeControllerTest extends WebTestCase
         return $array;
     }
 
+    public function testSauvegardesSuccessivesReutilisentLesIdsDesInstruments(): void
+    {
+        $client = $this->client;
+        $token = $this->getAdminAccessToken();
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer ' . $token];
+
+        $client->request('POST', '/api/plateforme', [], [], $headers, json_encode(['nom' => 'Test Plateforme']));
+        $this->assertResponseStatusCodeSame(201);
+        $creation = json_decode($client->getResponse()->getContent(), true);
+
+        $plateformeData = $this->getPlateformeCompleteArray();
+        $plateformeData['id'] = $creation['plateforme_id'];
+        $plateformeData['brouillon'] = true;
+        $idsClient = array_column($plateformeData['instruments'], 'id');
+
+        $client->request('PUT', '/api/plateforme', [], [], $headers, json_encode($plateformeData));
+        $this->assertResponseStatusCodeSame(200);
+        $reponse = json_decode($client->getResponse()->getContent(), true);
+        $this->assertCount(2, $reponse['instruments_crees']);
+        $ids = array_column($reponse['instruments_crees'], 'id', 'id_client');
+
+        foreach ($plateformeData['instruments'] as &$instrument) {
+            $this->assertIsInt($ids[$instrument['id']]);
+            $instrument['id'] = $ids[$instrument['id']];
+        }
+        unset($instrument);
+        $this->assertNotSame($ids[$idsClient[0]], $ids[$idsClient[1]]);
+
+        $client->request('PUT', '/api/plateforme', [], [], $headers, json_encode($plateformeData));
+        $this->assertResponseStatusCodeSame(200);
+        $reponse = json_decode($client->getResponse()->getContent(), true);
+        $this->assertSame([], $reponse['instruments_crees']);
+
+        $client->request('GET', '/api/plateforme/' . $creation['plateforme_id'], [], [], $headers);
+        $this->assertResponseStatusCodeSame(200);
+        $detail = json_decode($client->getResponse()->getContent(), true);
+        $instruments = $detail['dernier_historique']['instruments'];
+        $this->assertCount(2, $instruments);
+        $this->assertEqualsCanonicalizing(array_values($ids), array_column($instruments, 'id'));
+    }
+
     public function testSauvegarderPlateformeSansNom(): void
     {
         $client = $this->client;

@@ -33,8 +33,13 @@ use Exception;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\String\UnicodeString;
+use Symfony\Contracts\Cache\CacheInterface;
+use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -54,6 +59,8 @@ class PlateformeService
         #[Autowire(lazy: true)]
         private readonly HarvesterService $harvesterService,
         private readonly PlateformePseudoIdMappingService $pseudoIdMappingService,
+        private readonly CacheInterface $cache,
+        private readonly NormalizerInterface $normalizer,
     ) {}
 
     function getAnneeDeSaisieEnCours(): int
@@ -256,7 +263,7 @@ class PlateformeService
         $this->em->flush();
     }
 
-    function sauvegarderPlateforme(PlateformeHistoriqueDTO $dto, bool $brouillon)
+    function sauvegarderPlateforme(PlateformeHistoriqueDTO $dto, bool $brouillon): array
     {
         /** @var Plateforme $plateforme * */
         $plateforme = $this->em->getRepository(Plateforme::class)->find($dto->id);
@@ -265,6 +272,11 @@ class PlateformeService
         $plateformeHisto = $plateforme->getLastHistorique();
         if (!$plateformeHisto) throw new NotFoundHttpException($this->translator->trans('plateforme.exception.plateforme_nf'));
         if (!$this->security->isGranted('SAUVEGARDER', $plateformeHisto->getPlateforme())) throw new AccessDeniedHttpException($this->translator->trans('plateforme.exception.sauvegarder_plateforme'));
+
+        if ($dto->personnels !== null && $this->responsabilitesOntChange($plateformeHisto, $dto->personnels)
+            && !$this->security->isGranted(PlateformeVoter::GERER_RESPONSABLES_PERSONNEL, $plateforme)) {
+            throw new AccessDeniedHttpException($this->translator->trans('admin.exception.affilier_plateforme'));
+        }
 
         $anneeDto = $plateformeHisto->getAnnee();
         $anneeSaisie = $this->getAnneeDeSaisieEnCours();
@@ -280,10 +292,39 @@ class PlateformeService
                 throw new AccessDeniedHttpException($this->translator->trans('plateforme.exception.sauvegarde_annee_saisie_inferieur'));
             }
         }
-        $plateformeHisto = $this->ecraserChampsPlateforme($plateformeHisto, $dto);
+        $instrumentsCrees = [];
+        $plateformeHisto = $this->ecraserChampsPlateforme($plateformeHisto, $dto, $instrumentsCrees);
         $plateformeHisto->setBrouillon($brouillon);
         $this->em->persist($plateformeHisto);
         $this->em->flush();
+
+        return array_map(
+            static fn(array $instrument): array => [
+                'id_client' => $instrument['id_client'],
+                'id' => $instrument['entite']->getId(),
+            ],
+            $instrumentsCrees
+        );
+    }
+
+    private function responsabilitesOntChange(PlateformeHistorique $historique, array $personnels): bool
+    {
+        $existants = [];
+        foreach ($historique->getPlateformeHistoriquePersonnels() as $personnel) {
+            $existants[$personnel->getUtilisateur()->getId()] = $personnel;
+        }
+
+        foreach ($personnels as $personnel) {
+            $existant = $existants[$personnel['utilisateur_id']] ?? null;
+            if ((array_key_exists('responsable_scientifique', $personnel)
+                    && $personnel['responsable_scientifique'] !== ($existant?->isResponsableScientifique() ?? false))
+                || (array_key_exists('responsable_technique', $personnel)
+                    && $personnel['responsable_technique'] !== ($existant?->isResponsableTechnique() ?? false))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     function getPlateformePourcentage(PlateformeHistorique $plateformeHisto): float
@@ -363,66 +404,75 @@ class PlateformeService
         return $pourcentage;
     }
 
-    function getPlateformePublique(): array
+    /**
+     * Les données publiques sont mises en cache pendant une heure.
+     * Les plateformes locales sont renvoyées sous forme de tableaux normalisés.
+     *
+     * @return array{plateformes: list<array>}
+     */
+    function getPlateformePublique(bool $localesSeulement = false): array
     {
-        $conn = $this->em->getConnection();
+        $plateformes = $this->cache->get('plateformes_publiques_locales_v1', function (ItemInterface $item): array {
+            $idsQb = $this->em->getConnection()->createQueryBuilder();
+            $idsQb
+                ->select('p.id AS plateforme_id', 'ph.nom_officiel AS tri_nom_officiel')
+                ->from('plateforme', 'p')
+                ->innerJoin('p', 'plateforme_historique', 'ph', 'ph.plateforme_id = p.id')
+                ->leftJoin('ph', 'plateforme_historique_personnel', 'pp', 'pp.plateforme_historique_id = ph.id')
+                ->leftJoin('pp', 'utilisateur', 'u', 'u.id = pp.utilisateur_id')
+                ->where('ph.annee = (SELECT MAX(ph2.annee) FROM plateforme_historique ph2 WHERE ph2.plateforme_id = p.id)')
+                ->andWhere('ph.brouillon = false')
+                ->groupBy('p.id, ph.nom_officiel')
+                ->orderBy('ph.nom_officiel', 'ASC');
 
-        // 1) Récupérer les IDs candidats selon la recherche (sans filtrage d'autorisation).
-        $idsQb = $conn->createQueryBuilder();
-        $idsQb
-            ->select('p.id AS plateforme_id', 'ph.nom_officiel AS tri_nom_officiel')
-            ->from('plateforme', 'p')
-            ->innerJoin('p', 'plateforme_historique', 'ph', 'ph.plateforme_id = p.id')
-            ->leftJoin('ph', 'plateforme_historique_personnel', 'pp', 'pp.plateforme_historique_id = ph.id')
-            ->leftJoin('pp', 'utilisateur', 'u', 'u.id = pp.utilisateur_id')
-            ->where('ph.annee = (SELECT MAX(ph2.annee) FROM plateforme_historique ph2 WHERE ph2.plateforme_id = p.id)')
-            ->andWhere('ph.brouillon = false');
-
-        $idsQb
-            ->groupBy('p.id, ph.nom_officiel')
-            ->orderBy('ph.nom_officiel', 'ASC');
-
-        $idRows = $idsQb->executeQuery()->fetchAllAssociative();
-        $plateformeIds = array_map(static fn(array $row): int => (int) $row['plateforme_id'], $idRows);
-
-        // 2) Charger les entités candidates puis appliquer le voter LIRE.
-        $plateformes = [];
-        if ($plateformeIds !== []) {
-            $plateformesCandidates = $this->em->getRepository(Plateforme::class)->findBy(['id' => $plateformeIds]);
-
-            // Conserver l'ordre défini par la requête IDs.
+            $idRows = $idsQb->executeQuery()->fetchAllAssociative();
+            $plateformeIds = array_map(static fn(array $row): int => (int) $row['plateforme_id'], $idRows);
+            $locales = $plateformeIds === [] ? [] : $this->em->getRepository(Plateforme::class)->findBy(['id' => $plateformeIds]);
             $ordreParId = array_flip($plateformeIds);
             usort(
-                $plateformesCandidates,
+                $locales,
                 static fn(Plateforme $a, Plateforme $b): int => ($ordreParId[$a->getId()] ?? PHP_INT_MAX) <=> ($ordreParId[$b->getId()] ?? PHP_INT_MAX)
             );
 
-            $plateformes = $plateformesCandidates;
-        }
+            $item->expiresAfter(3600);
+            return $this->normalizer->normalize($locales, 'json', ['groups' => ['plateforme:list:publique']]);
+        });
 
-        foreach ($this->em->getRepository(Harvester::class)->findAll() as $harvester) {
+        $harvesters = $localesSeulement ? [] : $this->em->getRepository(Harvester::class)->findAll();
+        foreach ($harvesters as $harvester) {
             $host = $harvester->getHost();
+            $cacheKey = 'plateformes_publiques_distantes_v1_' . substr(hash('sha256', json_encode([
+                $host, $harvester->getClientId(), $harvester->getClientSecret()
+            ], JSON_THROW_ON_ERROR)), 0, 29);
 
-            try {
-                $response = $this->httpClient->request('GET', "https://$host/api/hmt/plateformes/publiques", [
-                    'timeout' => 10,
-                    'headers' => [
-                        'Accept' => 'application/json',
-                        'Authorization' => 'Basic ' . base64_encode($harvester->getClientId() . ':' . $harvester->getClientSecret()),
-                    ],
-                ]);
-            } catch (TransportExceptionInterface) {
-                continue;
-            }
+            $plateformesDistantes = $this->cache->get($cacheKey, function (ItemInterface $item, bool &$save) use ($harvester, $host): array {
+                try {
+                    $response = $this->httpClient->request('GET', "https://$host/api/hmt/plateformes/publiques", [
+                        'timeout' => 10,
+                        'headers' => [
+                            'Accept' => 'application/json',
+                            'Authorization' => 'Basic ' . base64_encode($harvester->getClientId() . ':' . $harvester->getClientSecret()),
+                        ],
+                    ]);
+                } catch (TransportExceptionInterface) {
+                    $save = false;
+                    return [];
+                }
 
-            if ($response->getStatusCode() >= 400) {
-                continue;
-            }
+                if ($response->getStatusCode() >= 400) {
+                    $save = false;
+                    return [];
+                }
 
-            $plateformesDistantes = $response->toArray(false);
-            if (!is_array($plateformesDistantes) || !array_is_list($plateformesDistantes)) {
-                continue;
-            }
+                $distantes = $response->toArray(false);
+                if (!array_is_list($distantes)) {
+                    $save = false;
+                    return [];
+                }
+
+                $item->expiresAfter(3600);
+                return $distantes;
+            });
 
             foreach ($plateformesDistantes as &$plateformeDistante) {
                 if (is_array($plateformeDistante)) {
@@ -437,13 +487,9 @@ class PlateformeService
 
         usort(
             $plateformes,
-            static function (Plateforme|array $left, Plateforme|array $right): int {
-                $leftName = $left instanceof Plateforme
-                    ? $left->getLastHistorique()?->getNomOfficiel()
-                    : ($left['dernier_historique']['nom_officiel'] ?? null);
-                $rightName = $right instanceof Plateforme
-                    ? $right->getLastHistorique()?->getNomOfficiel()
-                    : ($right['dernier_historique']['nom_officiel'] ?? null);
+            static function (array $left, array $right): int {
+                $leftName = $left['dernier_historique']['nom_officiel'] ?? null;
+                $rightName = $right['dernier_historique']['nom_officiel'] ?? null;
 
                 return strcasecmp((string) $leftName, (string) $rightName);
             }
@@ -452,10 +498,14 @@ class PlateformeService
         return ['plateformes' => $plateformes];
     }
 
-    function getPlateformeParPage(int $page, ?string $search, ?array $tags): array
+    function getPlateformeParPage(int $page, ?string $search, ?array $tags, string $tri = 'habituel'): array
     {
         if ($this->security->getUser() === null) {
             throw new UnauthorizedHttpException('Bearer', $this->translator->trans('auth.exception.authentification_requise'));
+        }
+
+        if (!in_array($tri, ['habituel', 'validation_asc', 'validation_desc', 'modification_asc', 'modification_desc'], true)) {
+            throw new BadRequestHttpException('Critère de tri invalide.');
         }
 
         $offset = ($page - 1) * self::PLATEFORME_PAR_PAGE;
@@ -465,7 +515,7 @@ class PlateformeService
         // 1) Récupérer les IDs candidats selon la recherche (sans filtrage d'autorisation).
         $idsQb = $conn->createQueryBuilder();
         $idsQb
-            ->select('p.id AS plateforme_id', 'ph.nom_officiel AS tri_nom_officiel')
+            ->select('p.id AS plateforme_id', 'ph.nom_officiel AS tri_nom_officiel', 'p.pseudo_id AS tri_pseudo_id')
             ->from('plateforme', 'p')
             ->innerJoin('p', 'plateforme_historique', 'ph', 'ph.plateforme_id = p.id')
             ->leftJoin('ph', 'plateforme_historique_personnel', 'pp', 'pp.plateforme_historique_id = ph.id')
@@ -487,6 +537,8 @@ class PlateformeService
                         u.prenom ILIKE :search
                         OR u.nom ILIKE :search
                         OR u.email ILIKE :search
+                        OR (COALESCE(u.prenom, \'\') || \' \' || COALESCE(u.nom, \'\')) ILIKE :search
+                        OR (COALESCE(u.nom, \'\') || \' \' || COALESCE(u.prenom, \'\')) ILIKE :search
                     )
                     AND (
                         pp.responsable_scientifique = true
@@ -499,8 +551,10 @@ class PlateformeService
         }
 
         $idsQb
-            ->groupBy('p.id, ph.nom_officiel')
-            ->orderBy('ph.nom_officiel', 'ASC');
+            ->groupBy('p.id, ph.nom_officiel, p.pseudo_id')
+            ->orderBy('p.pseudo_id IS NULL', 'ASC')
+            ->addOrderBy('p.pseudo_id', 'ASC')
+            ->addOrderBy('ph.nom_officiel', 'ASC');
 
         $idRows = $idsQb->executeQuery()->fetchAllAssociative();
         $plateformeIds = array_map(static fn(array $row): int => (int) $row['plateforme_id'], $idRows);
@@ -525,27 +579,79 @@ class PlateformeService
 
         $moissonnage = $this->harvesterService->getPlateformesMoissonnees();
         $plateformesMoissonnees = $moissonnage['plateformes'];
-        
+
         // Apply pseudo_id overrides to remote platforms
         $plateformesMoissonnees = array_map(
             fn(array $plateforme): array => $this->applyPseudoIdOverrideToRemotePlatform($plateforme),
             $plateformesMoissonnees
         );
-        
+
         $plateformesDistantesFiltrees = array_filter(
             $plateformesMoissonnees,
             fn(array $plateforme): bool => (!$tags || count(array_intersect($tags, $plateforme['tags_ids'])) > 0)
                 && (!$search || $this->plateformeMoissonneeCorrespondRecherche($plateforme, $search))
         );
         $plateformesAutorisees = array_merge($plateformesAutorisees, $plateformesDistantesFiltrees);
-        usort($plateformesAutorisees, static function (Plateforme|array $a, Plateforme|array $b): int {
-            $nomA = $a instanceof Plateforme ? $a->getLastHistorique()->getNomOfficiel() : $a['dernier_historique']['nom_officiel'];
-            $nomB = $b instanceof Plateforme ? $b->getLastHistorique()->getNomOfficiel() : $b['dernier_historique']['nom_officiel'];
-            $comparaison = strcmp(mb_strtolower($nomA ?? ''), mb_strtolower($nomB ?? ''));
+        usort($plateformesAutorisees, static function (Plateforme|array $a, Plateforme|array $b) use ($tri): int {
+            $nomA = (string) ($a instanceof Plateforme ? $a->getLastHistorique()->getNomOfficiel() : ($a['dernier_historique']['nom_officiel'] ?? ''));
+            $nomB = (string) ($b instanceof Plateforme ? $b->getLastHistorique()->getNomOfficiel() : ($b['dernier_historique']['nom_officiel'] ?? ''));
+
+            if ($tri === 'habituel') {
+                $pseudoA = ($a instanceof Plateforme ? $a->getPseudoId() : ($a['pseudoId'] ?? null)) ?? '';
+                $pseudoB = ($b instanceof Plateforme ? $b->getPseudoId() : ($b['pseudoId'] ?? null)) ?? '';
+                
+                $comparaison = ($pseudoA === '') <=> ($pseudoB === '');
+                if ($comparaison !== 0) return $comparaison;
+                
+                $comparaison = strcmp(mb_strtolower($pseudoA), mb_strtolower($pseudoB));
+                if ($comparaison !== 0) return $comparaison;
+                
+                $nomNormaliseA = (new UnicodeString($nomA))->ascii()->lower()->toString();
+                $nomNormaliseB = (new UnicodeString($nomB))->ascii()->lower()->toString();
+                return strcmp($nomNormaliseA, $nomNormaliseB)
+                    ?: strcmp($nomA, $nomB)
+                    ?: (($a instanceof Plateforme ? $a->getId() : $a['id']) <=> ($b instanceof Plateforme ? $b->getId() : $b['id']))
+                    ?: (($a instanceof Plateforme ? '' : ($a['instance_host'] ?? '')) <=> ($b instanceof Plateforme ? '' : ($b['instance_host'] ?? '')));
+            }
+
+            $validation = str_starts_with($tri, 'validation_');
+            $timestamp = static function (Plateforme|array $plateforme) use ($validation): ?int {
+                if ($plateforme instanceof Plateforme) {
+                    $date = $validation ? $plateforme->getDateDerniereValidation() : $plateforme->getDateDernierEnregistrement();
+                    return $date?->getTimestamp();
+                }
+
+                $date = $plateforme[$validation ? 'date_derniere_validation' : 'date_dernier_enregistrement'] ?? null;
+                if (!is_string($date) || $date === '' || str_contains($date, "\0")) {
+                    return null;
+                }
+                $timestamp = strtotime($date);
+                return $timestamp === false ? null : $timestamp;
+            };
+            $dateA = $timestamp($a);
+            $dateB = $timestamp($b);
+            if ($dateA === null || $dateB === null) {
+                $comparaison = ($dateB === null) <=> ($dateA === null);
+            } else {
+                $comparaison = $dateA <=> $dateB;
+            }
+            if (str_ends_with($tri, '_desc')) $comparaison = -$comparaison;
             if ($comparaison !== 0) return $comparaison;
-            $hostA = $a instanceof Plateforme ? '' : $a['instance_host'];
-            $hostB = $b instanceof Plateforme ? '' : $b['instance_host'];
-            return ($hostA <=> $hostB) ?: (($a instanceof Plateforme ? $a->getId() : $a['id']) <=> ($b instanceof Plateforme ? $b->getId() : $b['id']));
+
+            $pseudoA = ($a instanceof Plateforme ? $a->getPseudoId() : ($a['pseudoId'] ?? null)) ?? '';
+            $pseudoB = ($b instanceof Plateforme ? $b->getPseudoId() : ($b['pseudoId'] ?? null)) ?? '';
+
+            $comparaison = ($pseudoA === '') <=> ($pseudoB === '');
+            if ($comparaison !== 0) return $comparaison;
+
+            $comparaison = strcmp(mb_strtolower($pseudoA), mb_strtolower($pseudoB));
+            if ($comparaison !== 0) return $comparaison;
+
+            $comparaison = ($nomA <=> $nomB) ?: (($a instanceof Plateforme ? $a->getId() : $a['id']) <=> ($b instanceof Plateforme ? $b->getId() : $b['id']));
+            if ($comparaison !== 0) return $comparaison;
+
+            return ($a instanceof Plateforme ? '' : ($a['instance_host'] ?? ''))
+                <=> ($b instanceof Plateforme ? '' : ($b['instance_host'] ?? ''));
         });
 
         // Paginer après application des autorisations et fusion des deux sources.
@@ -618,6 +724,10 @@ class PlateformeService
                 foreach (['prenom', 'nom', 'email'] as $champ) {
                     $champs[] = $personnel['utilisateur'][$champ] ?? '';
                 }
+                $prenom = $personnel['utilisateur']['prenom'] ?? '';
+                $nom = $personnel['utilisateur']['nom'] ?? '';
+                $champs[] = $prenom . ' ' . $nom;
+                $champs[] = $nom . ' ' . $prenom;
             }
         }
         foreach ($champs as $champ) {
@@ -669,17 +779,29 @@ class PlateformeService
         return $plateforme;
     }
 
-    public function updatePseudoIdForLocalPlateforme(int $plateformeId, string $pseudoId): void
+    public function getLocalPlateforme(int $plateformeId): Plateforme
     {
-        try {
-            $plateforme = $this->em->getRepository(Plateforme::class)->find($plateformeId);
-            if ($plateforme) {
-                $plateforme->setPseudoId($pseudoId);
-                $this->em->flush();
-            }
-        } catch (\Exception $e) {
-            // Silently fail if platform doesn't exist locally
+        $plateforme = $this->em->getRepository(Plateforme::class)->find($plateformeId);
+        if (!$plateforme) {
+            throw new NotFoundHttpException($this->translator->trans('plateforme.exception.plateforme_nf'));
         }
+        return $plateforme;
+    }
+
+    public function updatePseudoIdForLocalPlateforme(int $plateformeId, ?string $pseudoId): void
+    {
+        $plateforme = $this->getLocalPlateforme($plateformeId);
+        $plateforme->setPseudoId($pseudoId);
+        $this->pseudoIdMappingService->removeLocalMappings($plateformeId);
+        $this->em->flush();
+    }
+
+    public function getLocalPlateformesAvecPseudoId(): array
+    {
+        return array_values(array_filter(
+            $this->em->getRepository(Plateforme::class)->findAll(),
+            static fn(Plateforme $plateforme): bool => $plateforme->getPseudoId() !== null
+        ));
     }
 
     public function getMappedPseudoIdForRemotePlatform(int $plateformeId, string $instanceHost): ?string
@@ -687,7 +809,7 @@ class PlateformeService
         return $this->pseudoIdMappingService->getMappedPseudoId($plateformeId, $instanceHost);
     }
 
-    private function synchroniserInstrumentsActuels(PlateformeHistorique $plateformeHisto, array $value): void
+    private function synchroniserInstrumentsActuels(PlateformeHistorique $plateformeHisto, array $value, array &$instrumentsCrees): void
     {
         $payloadParId = [];
         foreach ($value as $instrument) {
@@ -700,10 +822,10 @@ class PlateformeService
 
         $this->supprimerInstruments($plateformeHisto, $payloadParId, false);
         $this->modifierInstrumentsActuels($plateformeHisto, $payloadParId);
-        $this->ajouterInstrumentsActuels($plateformeHisto, $payloadParId);
+        $this->ajouterInstrumentsActuels($plateformeHisto, $payloadParId, $instrumentsCrees);
     }
 
-    private function synchroniserInstrumentsFuturs(PlateformeHistorique $plateformeHisto, array $value): void
+    private function synchroniserInstrumentsFuturs(PlateformeHistorique $plateformeHisto, array $value, array &$instrumentsCrees): void
     {
         $payloadParId = [];
         foreach ($value as $instrument) {
@@ -716,7 +838,7 @@ class PlateformeService
 
         $this->supprimerInstruments($plateformeHisto, $payloadParId, true);
         $this->modifierInstrumentsFuturs($plateformeHisto, $payloadParId);
-        $this->ajouterInstrumentsFuturs($plateformeHisto, $payloadParId);
+        $this->ajouterInstrumentsFuturs($plateformeHisto, $payloadParId, $instrumentsCrees);
     }
 
     private function supprimerInstruments(PlateformeHistorique $plateformeHisto, array $payloadParId, bool $futur): void
@@ -796,7 +918,7 @@ class PlateformeService
         }
     }
 
-    private function ajouterInstrumentsActuels(PlateformeHistorique $plateformeHisto, array $payloadParId): void
+    private function ajouterInstrumentsActuels(PlateformeHistorique $plateformeHisto, array $payloadParId, array &$instrumentsCrees): void
     {
         $idsExistants = [];
         foreach ($plateformeHisto->getInstruments() as $instrumentExistant) {
@@ -821,6 +943,7 @@ class PlateformeService
 
             $plateformeHisto->addInstrument($newInstrument);
             $this->em->persist($newInstrument);
+            $instrumentsCrees[] = ['id_client' => $instrument['id'], 'entite' => $newInstrument];
 
             $this->synchroniserMutualisationsInstrumentActuel($newInstrument, $instrument["mutualise_autre_instrument_ids"] ?? []);
             $this->synchroniserFinancementInstrument($newInstrument, $instrument["source_financement"] ?? []);
@@ -829,7 +952,7 @@ class PlateformeService
         }
     }
 
-    private function ajouterInstrumentsFuturs(PlateformeHistorique $plateformeHisto, array $payloadParId): void
+    private function ajouterInstrumentsFuturs(PlateformeHistorique $plateformeHisto, array $payloadParId, array &$instrumentsCrees): void
     {
         $idsExistants = [];
         foreach ($plateformeHisto->getInstruments() as $instrumentExistant) {
@@ -854,6 +977,7 @@ class PlateformeService
 
             $plateformeHisto->addInstrument($newInstrument);
             $this->em->persist($newInstrument);
+            $instrumentsCrees[] = ['id_client' => $instrument['id'], 'entite' => $newInstrument];
 
             $this->synchroniserFinancementInstrument($newInstrument, $instrument["source_financement"] ?? []);
 
@@ -1000,7 +1124,7 @@ class PlateformeService
         }
     }
 
-    function ecraserChampsPlateforme(PlateformeHistorique $plateformeHisto, PlateformeHistoriqueDTO $dto): PlateformeHistorique
+    function ecraserChampsPlateforme(PlateformeHistorique $plateformeHisto, PlateformeHistoriqueDTO $dto, array &$instrumentsCrees): PlateformeHistorique
     {
         foreach ($dto as $key => $value) {
             switch ($key) {
@@ -1146,7 +1270,13 @@ class PlateformeService
                             if ($personnelExistant->getUtilisateur()->getId() == $nouveauItilisateurId) {
                                 $existeDeja = true;
                                 // Overrider la quotité
-                                $personnelExistant->setQuotite($perso["quotite"]);
+                                $personnelExistant->setQuotite($perso["quotite"] ?? null);
+                                if (array_key_exists('responsable_scientifique', $perso)) {
+                                    $personnelExistant->setResponsableScientifique($perso['responsable_scientifique']);
+                                }
+                                if (array_key_exists('responsable_technique', $perso)) {
+                                    $personnelExistant->setResponsableTechnique($perso['responsable_technique']);
+                                }
                                 break;
                             }
                         }
@@ -1155,10 +1285,10 @@ class PlateformeService
                             $newRecord->setPlateformeHistorique($plateformeHisto);
                             $utilisateur = $this->em->getReference(Utilisateur::class, $nouveauItilisateurId);
                             $newRecord->setUtilisateur($utilisateur);
-                            $newRecord->setResponsableScientifique(false);
-                            $newRecord->setResponsableTechnique(false);
+                            $newRecord->setResponsableScientifique($perso['responsable_scientifique'] ?? false);
+                            $newRecord->setResponsableTechnique($perso['responsable_technique'] ?? false);
                             $newRecord->setResponsablePlateforme(false);
-                            $newRecord->setQuotite($perso["quotite"]);
+                            $newRecord->setQuotite($perso["quotite"] ?? null);
                             $plateformeHisto->addPlateformeHistoriquePersonnel($newRecord);
                             $this->em->persist($newRecord);
                         }
@@ -1305,8 +1435,8 @@ class PlateformeService
                         $value,
                         static fn(array $instrument): bool => ($instrument["futur"] ?? false) === true
                     ));
-                    $this->synchroniserInstrumentsActuels($plateformeHisto, $instrumentsActuels);
-                    $this->synchroniserInstrumentsFuturs($plateformeHisto, $instrumentsFuturs);
+                    $this->synchroniserInstrumentsActuels($plateformeHisto, $instrumentsActuels, $instrumentsCrees);
+                    $this->synchroniserInstrumentsFuturs($plateformeHisto, $instrumentsFuturs, $instrumentsCrees);
                     break;
                 case "materiel_consommable":
                     $plateformeHisto->setMaterielConsommable($value);
@@ -1564,11 +1694,11 @@ class PlateformeService
                 'pseudoId' => $plateforme->getPseudoId(),
             ];
         }
-        
+
         // Plateformes distantes/moissonnées - sans vérification de permissions pour l'admin
         $moissonnage = $this->harvesterService->getPlateformesHarvesterPourAdmin();
         $plateformesDistantes = $moissonnage['plateformes'] ?? [];
-        
+
         foreach ($plateformesDistantes as $plateforme) {
             if (is_array($plateforme)) {
                 $plateforme = $this->applyPseudoIdOverrideToRemotePlatform($plateforme);
@@ -1580,7 +1710,7 @@ class PlateformeService
                 ];
             }
         }
-        
+
         return $data;
     }
 

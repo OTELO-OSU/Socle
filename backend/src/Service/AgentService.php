@@ -73,6 +73,8 @@ class AgentService
                 u.prenom ILIKE :search
                 OR u.nom ILIKE :search
                 OR u.email ILIKE :search
+                OR u.prenom || \' \' || u.nom ILIKE :search
+                OR u.nom || \' \' || u.prenom ILIKE :search
             )');
 
                 $qb->setParameter('search', '%' . $search . '%');
@@ -149,6 +151,12 @@ class AgentService
     {
         if (!$this->security->isGranted("SOUMETTRE_AU_DU", Utilisateur::class)) {
             throw new AccessDeniedHttpException($this->translator->trans('unite.exception.soumettre_au_du'));
+        }
+
+        // Vérifier si le mail est déjà utilisé
+        $existingUser = $this->em->getRepository(Utilisateur::class)->findOneBy(['email' => $email]);
+        if ($existingUser) {
+            throw new BadRequestHttpException($this->translator->trans('auth.exception.email_deja_utilise'));
         }
 
         // On vérifie l'unité
@@ -403,7 +411,7 @@ class AgentService
 
             $roles = array_values(array_filter(
                 $user->getRoles(),
-                static fn (string $role): bool => $role !== 'ROLE_ADMIN'
+                static fn(string $role): bool => $role !== 'ROLE_ADMIN'
             ));
             if ($isAdmin) {
                 $roles[] = 'ROLE_ADMIN';

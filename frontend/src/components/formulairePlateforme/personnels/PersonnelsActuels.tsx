@@ -1,11 +1,11 @@
-import { Box, Button, Card, CardActions, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Link, Stack, TextField, Typography } from "@mui/material";
+import { Box, Button, Card, CardActions, CardContent, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Link, Stack, TextField, Typography } from "@mui/material";
 import Account from '@mui/icons-material/AccountCircle';
 import ManageAccounts from "@mui/icons-material/ManageAccounts";
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 import { useContext, useEffect, useState } from "react";
 import { AgentAutocompleteField } from "../../AgentAutocompleteField";
 import { modifierAgent, type Agent, soumettreAgentAuDu } from "../../../services/agentService";
-import { typePersonnelLabel } from "../../../services/formatLabelService";
+import { typePersonnelLabel, canClassifyPersonnel } from "../../../services/formatLabelService";
 import { AgentAdvancedFields } from "../../AgentAdvancedFields";
 import { SnackbarContext } from "../../../context/snackbarContext";
 import NombreTextFieldHint from "../../NombreTextFieldHint";
@@ -25,6 +25,8 @@ type PersonnelActuelFormValue = {
 };
 
 const PERSONNELS_FIELD_NAME = "personnels";
+const COULEUR_RESPONSABLE_SCIENTIFIQUE = "#ede7f6";
+const COULEUR_RESPONSABLE_TECHNIQUE = "#e8f5e9";
 
 type DialogAjoutPersonnelProps = {
     onAdd: (personnel: PersonnelActuelFormValue) => void;
@@ -81,9 +83,11 @@ function DialogAjoutPersonnel({ onAdd }: DialogAjoutPersonnelProps) {
                 nom: agent.nom,
                 prenom: agent.prenom,
                 email: agent.email,
+                employeur_id: agent.employeur_id ?? null,
                 corps_id: agent.corps_id ?? null,
                 grade_id: agent.grade_id ?? null,
                 type_contrat_id: agent.type_contrat_id ?? null,
+                unite_id: agent.unite_id ?? null,
                 doctorant: agent.doctorant ?? null,
                 universite_rattachement_id: agent.universite_rattachement_id ?? null,
                 baps_ids: agent.baps_ids ?? [],
@@ -373,19 +377,18 @@ type PersonnelCardProps = {
     onDelete: () => void;
     onQuotaUpdate: (number: number | null) => void;
     onAgentUpdate: (agent: Agent) => void;
+    onResponsibilitiesUpdate: (responsable_scientifique: boolean, responsable_technique: boolean) => void;
 };
 
-function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disabled }: PersonnelCardProps & { disabled: boolean }) {
+function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, onResponsibilitiesUpdate, disabled }: PersonnelCardProps & { disabled: boolean }) {
     const estResponsableScientifique = personnel.responsable_scientifique;
     const estResponsableTechnique = personnel.responsable_technique;
     const estResponsablePlateforme = personnel.responsable_plateforme;
     const backgroundGradient = estResponsableScientifique
-        ? "linear-gradient(90deg, #ede7f6 0%, #ffffff 100%)"
+        ? `linear-gradient(90deg, ${COULEUR_RESPONSABLE_SCIENTIFIQUE} 0%, #ffffff 70%)`
         : estResponsableTechnique
-            ? "linear-gradient(90deg, #e8f5e9 0%, #ffffff 100%)"
-            : estResponsablePlateforme
-                ? "linear-gradient(90deg, #fff3e0 0%, #ffffff 100%)"
-                : "background.paper";
+            ? `linear-gradient(90deg, ${COULEUR_RESPONSABLE_TECHNIQUE} 0%, #ffffff 70%)`
+            : "background.paper";
 
     const dictionnaireContext = useContext(DictionnaireContext);
     const { watch } = useFormContext();
@@ -402,6 +405,9 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
     const [agentDialogOpen, setAgentDialogOpen] = useState(false);
     const [editableAgent, setEditableAgent] = useState<Agent | null>(null);
     const [isSavingAgent, setIsSavingAgent] = useState(false);
+    const [responsabilitiesDialogOpen, setResponsabilitiesDialogOpen] = useState(false);
+    const [responsableScientifiqueLocal, setResponsableScientifiqueLocal] = useState(estResponsableScientifique);
+    const [responsableTechniqueLocal, setResponsableTechniqueLocal] = useState(estResponsableTechnique);
     const snackbar = useContext(SnackbarContext);
 
     const handleOpenAgentDialog = () => {
@@ -459,9 +465,24 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
         }
     };
 
+    const handleOpenResponsabilitiesDialog = () => {
+        setResponsableScientifiqueLocal(estResponsableScientifique);
+        setResponsableTechniqueLocal(estResponsableTechnique);
+        setResponsabilitiesDialogOpen(true);
+    };
+
+    const handleCloseResponsabilitiesDialog = () => {
+        setResponsabilitiesDialogOpen(false);
+    };
+
+    const handleSaveResponsibilities = () => {
+        onResponsibilitiesUpdate(responsableScientifiqueLocal, responsableTechniqueLocal);
+        setResponsabilitiesDialogOpen(false);
+    };
+
     return (
         <Box sx={{
-            p: 2, py: 1, my: 2, border: "1px solid", borderColor: "divider", borderRadius: 5, display: "flex", justifyContent: "space-between", gap: 2,
+            p: 2, py: 1, my: 1, border: "1px solid", borderColor: "divider", borderRadius: 2, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 1,
             background: backgroundGradient,
         }}>
 
@@ -528,21 +549,63 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
                 </Dialog>
             </Dialog>
 
+            <Dialog open={responsabilitiesDialogOpen} onClose={handleCloseResponsabilitiesDialog} fullWidth maxWidth="sm">
+                <DialogTitle>Définir les responsabilités</DialogTitle>
+                <DialogContent>
+                    <Stack spacing={2} sx={{ pt: 2 }}>
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={responsableScientifiqueLocal}
+                                    onChange={(event) => setResponsableScientifiqueLocal(event.target.checked)}
+                                />
+                            }
+                            label="Responsable scientifique"
+                        />
+                        <FormControlLabel
+                            control={
+                                <Checkbox
+                                    checked={responsableTechniqueLocal}
+                                    onChange={(event) => setResponsableTechniqueLocal(event.target.checked)}
+                                />
+                            }
+                            label="Responsable technique"
+                        />
+                    </Stack>
+                </DialogContent>
+                <DialogActions>
+                    <Button color="inherit" onClick={handleCloseResponsabilitiesDialog}>
+                        Annuler
+                    </Button>
+                    <Button variant="contained" onClick={handleSaveResponsibilities}>
+                        Enregistrer
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
 
             <Box sx={{
-                display: "flex", alignItems: "center", gap: 1
+                display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1, minWidth: 0, overflowWrap: "anywhere",
             }}>
                 <Account />
-                <Typography>{personnel.utilisateur.nom}</Typography>
-                <Typography>{personnel.utilisateur.prenom}</Typography>
-                <Typography>{personnel.utilisateur.email}</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {personnel.utilisateur.nom} {personnel.utilisateur.prenom}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">{personnel.utilisateur.email}</Typography>
                 {
                     personnel.quotite !== null && <Chip label={`${personnel.quotite}%`} size="small" />
                 }
-                {(personnel.utilisateur.type_contrat_id || personnel.utilisateur.corps_id) && <Chip color="info" label={typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant)} size="small" />}
-                {estResponsableScientifique && <Chip color="secondary" label="Responsable scientifique" size="small" />}
-                {estResponsableTechnique && <Chip color="secondary" label="Responsable technique" size="small" />}
-                {estResponsablePlateforme && <Chip color="secondary" label="Responsable plateforme" size="small" />}
+                {canClassifyPersonnel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) ? (
+                    <Chip color="info" label={typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant)} size="small" />
+                ) : (
+                    personnel.utilisateur.type_contrat_id || personnel.utilisateur.corps_id ? (
+                        <Typography variant="caption" color="warning.main" sx={{ ml: 1 }}>
+                            ⚠️ Informations incomplètes (type de contrat et corps requis)
+                        </Typography>
+                    ) : null
+                )}
+                {estResponsableScientifique && <Chip sx={{ bgcolor: COULEUR_RESPONSABLE_SCIENTIFIQUE }} label="Responsable scientifique" size="small" />}
+                {estResponsableTechnique && <Chip sx={{ bgcolor: COULEUR_RESPONSABLE_TECHNIQUE }} label="Responsable technique" size="small" />}
             </Box >
             <Box>
                 <IconButton color="primary" disabled={disabled} aria-label="Modifier la quotité" onClick={() => {
@@ -550,6 +613,9 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, disa
                     setDialogOpen(true);
                 }}>
                     <Edit />
+                </IconButton>
+                <IconButton color="primary" disabled={disabled} aria-label="Modifier les responsabilités" onClick={handleOpenResponsabilitiesDialog} title="Modifier les responsabilités">
+                    <ManageAccounts />
                 </IconButton>
                 <IconButton color="primary" disabled={estResponsableScientifique || estResponsableTechnique || estResponsablePlateforme} onClick={onDelete}>
                     <Delete />
@@ -639,6 +705,29 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
         });
     };
 
+    const handleUpdateResponsibilities = (
+        utilisateur_id: number,
+        responsable_scientifique: boolean,
+        responsable_technique: boolean
+    ) => {
+        const currentPersonnels = (getValues(PERSONNELS_FIELD_NAME) as PersonnelActuelFormValue[] | undefined) ?? [];
+        const updatedPersonnels = currentPersonnels.map((personnel) =>
+            personnel.utilisateur_id === utilisateur_id
+                ? {
+                    ...personnel,
+                    responsable_scientifique,
+                    responsable_technique,
+                }
+                : personnel
+        );
+
+        setValue(PERSONNELS_FIELD_NAME, updatedPersonnels, {
+            shouldDirty: true,
+            shouldTouch: true,
+            shouldValidate: true,
+        });
+    };
+
     const dictionnaireContext = useContext(DictionnaireContext);
     const plateformeDictionnaire = watch("dictionnaire") as PlateformeDictionnaire | undefined;
 
@@ -662,6 +751,16 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
         return typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) == "IT CDD";
     });
 
+    const personnelsItCDI = personnels.filter((personnel) => {
+        const corps = plateformeDictionnaire?.corps?.[String(personnel.utilisateur.corps_id)]
+            ?? dictionnaireContext?.corps.find(c => c.id === personnel.utilisateur.corps_id)
+            ?? null;
+        const typeContrat = plateformeDictionnaire?.types_contrat?.[String(personnel.utilisateur.type_contrat_id)]
+            ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
+            ?? null;
+        return typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) == "IT CDI";
+    });
+
     const personnelsChercheursStatutaires = personnels.filter((personnel) => {
         const corps = plateformeDictionnaire?.corps?.[String(personnel.utilisateur.corps_id)]
             ?? dictionnaireContext?.corps.find(c => c.id === personnel.utilisateur.corps_id)
@@ -682,6 +781,16 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
         return typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) == "Chercheur CDD";
     });
 
+    const personnelsChercheursCDI = personnels.filter((personnel) => {
+        const corps = plateformeDictionnaire?.corps?.[String(personnel.utilisateur.corps_id)]
+            ?? dictionnaireContext?.corps.find(c => c.id === personnel.utilisateur.corps_id)
+            ?? null;
+        const typeContrat = plateformeDictionnaire?.types_contrat?.[String(personnel.utilisateur.type_contrat_id)]
+            ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
+            ?? null;
+        return typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) == "Chercheur CDI";
+    });
+
     const doctorants = personnels.filter((personnel) => {
         const corps = plateformeDictionnaire?.corps?.[String(personnel.utilisateur.corps_id)]
             ?? dictionnaireContext?.corps.find(c => c.id === personnel.utilisateur.corps_id)
@@ -700,13 +809,45 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
             ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
             ?? null;
         const label = typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant);
-        return label !== "IT Statutaire" && label !== "IT CDD" && label !== "Chercheur Statutaire" && label !== "Chercheur CDD" && label !== "Doctorant";
+        return label !== "IT Statutaire" && label !== "IT CDD" && label !== "IT CDI" && label !== "Chercheur Statutaire" && label !== "Chercheur CDD" && label !== "Chercheur CDI" && label !== "Doctorant";
     });
+
+    const personnelsInfoIncomplete = autres.filter((personnel) => {
+        const corps = plateformeDictionnaire?.corps?.[String(personnel.utilisateur.corps_id)]
+            ?? dictionnaireContext?.corps.find(c => c.id === personnel.utilisateur.corps_id)
+            ?? null;
+        const typeContrat = plateformeDictionnaire?.types_contrat?.[String(personnel.utilisateur.type_contrat_id)]
+            ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
+            ?? null;
+        return !canClassifyPersonnel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant);
+    });
+
+    const autresTourner = autres.filter((personnel) => {
+        const corps = plateformeDictionnaire?.corps?.[String(personnel.utilisateur.corps_id)]
+            ?? dictionnaireContext?.corps.find(c => c.id === personnel.utilisateur.corps_id)
+            ?? null;
+        const typeContrat = plateformeDictionnaire?.types_contrat?.[String(personnel.utilisateur.type_contrat_id)]
+            ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
+            ?? null;
+        return canClassifyPersonnel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant);
+    });
+
+    const categories = [
+        { titre: "Personnels IT statutaires de la plateforme", personnels: personnelsItStatutaire },
+        { titre: "Personnels IT CDI de la plateforme", personnels: personnelsItCDI },
+        { titre: "Personnels IT CDD de la plateforme", personnels: personnelsItCDD },
+        { titre: "Personnels chercheurs statutaires opérant directement la plateforme", personnels: personnelsChercheursStatutaires },
+        { titre: "Personnels chercheurs CDI opérant directement la plateforme", personnels: personnelsChercheursCDI },
+        { titre: "Personnels chercheurs CDD opérant directement la plateforme", personnels: personnelsChercheursCDD },
+        { titre: "Doctorants directement en formation auprès de la plateforme", personnels: doctorants },
+        ...(personnelsInfoIncomplete.length > 0 ? [{ titre: "Classification non déterminable - informations incomplètes (type de contrat et corps requis)", personnels: personnelsInfoIncomplete }] : []),
+        ...(autresTourner.length > 0 ? [{ titre: "Non déterminable", personnels: autresTourner }] : []),
+    ];
 
     return (
         <Box sx={{ p: 1 }}>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "bold" }}>
+            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 2, mb: 3 }}>
+                <Typography variant="h6" component="h2">
                     Personnels actuels
                 </Typography>
                 <Box sx={{ pointerEvents: disabled ? "none" : "auto" }}>
@@ -714,118 +855,37 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
                 </Box>
             </Box>
 
-            <Typography variant="subtitle2" component="h3">
-                Personnel Technique Statutaire
-            </Typography>
-            {personnelsItStatutaire.map((personnel) => (
-                <PersonnelCard
-                    key={personnel.utilisateur_id}
-                    personnel={personnel}
-                    onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                    onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                    onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                    disabled={disabled}
-                />
-            ))}
-            {personnelsItStatutaire.length === 0 && (
-                <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel technique statutaire.
-                </Typography>
-            )}
-            <Typography variant="subtitle2" component="h3">
-                Personnel Technique CDD
-            </Typography>
-            {personnelsItCDD.map((personnel) => (
-                <PersonnelCard
-                    key={personnel.utilisateur_id}
-                    personnel={personnel}
-                    onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                    onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                    onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                    disabled={disabled}
-                />
-            ))}
-            {personnelsItCDD.length === 0 && (
-                <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel technique CDD.
-                </Typography>
-            )}
-            <Typography variant="subtitle2" component="h3">
-                Personnel Chercheur Statutaire
-            </Typography>
-            {personnelsChercheursStatutaires.map((personnel) => (
-                <PersonnelCard
-                    key={personnel.utilisateur_id}
-                    personnel={personnel}
-                    onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                    onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                    onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                    disabled={disabled}
-                />
-            ))}
-            {personnelsChercheursStatutaires.length === 0 && (
-                <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel chercheur statutaire.
-                </Typography>
-            )}
-            <Typography variant="subtitle2" component="h3">
-                Personnel Chercheur CDD
-            </Typography>
-            {personnelsChercheursCDD.map((personnel) => (
-                <PersonnelCard
-                    key={personnel.utilisateur_id}
-                    personnel={personnel}
-                    onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                    onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                    onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                    disabled={disabled}
-                />
-            ))}
-            {personnelsChercheursCDD.length === 0 && (
-                <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun personnel chercheur CDD.
-                </Typography>
-            )}
-            <Typography variant="subtitle2" component="h3">
-                Doctorants
-            </Typography>
-            {doctorants.map((personnel) => (
-                <PersonnelCard
-                    key={personnel.utilisateur_id}
-                    personnel={personnel}
-                    onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                    onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                    onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                    disabled={disabled}
-                />
-            ))}
-            {doctorants.length === 0 && (
-                <Typography sx={{ my: 2 }} color="text.secondary">
-                    Aucun doctorant.
-                </Typography>
-            )}
-            {autres.length > 0 && (
-                <>
-                    <Typography variant="subtitle2" component="h3">
-                        Autre
-                    </Typography>
-                    {autres.map((personnel) => (
-                        <PersonnelCard
-                            key={personnel.utilisateur_id}
-                            personnel={personnel}
-                            onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
-                            onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
-                            onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                            disabled={disabled}
-                        />
-                    ))}
-                </>
-            )}
-            <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "bold", mt: 4 }}>
+            <Stack spacing={2.5}>
+                {categories.map((categorie) => (
+                    <Box component="section" key={categorie.titre}>
+                        <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600, mb: 1 }}>
+                            {categorie.titre}
+                        </Typography>
+                        {categorie.personnels.length === 0 ? (
+                            <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5, bgcolor: "action.hover", borderRadius: 1 }}>
+                                Aucun agent dans cette catégorie.
+                            </Typography>
+                        ) : categorie.personnels.map((personnel) => (
+                            <PersonnelCard
+                                key={personnel.utilisateur_id}
+                                personnel={personnel}
+                                onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
+                                onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
+                                onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
+                                onResponsibilitiesUpdate={(responsable_scientifique, responsable_technique) =>
+                                    handleUpdateResponsibilities(personnel.utilisateur_id, responsable_scientifique, responsable_technique)
+                                }
+                                disabled={disabled}
+                            />
+                        ))}
+                    </Box>
+                ))}
+            </Stack>
+            <Typography variant="h6" component="h2" sx={{ mt: 4 }}>
                 Autres étudiants en formation longue sur la plateforme
             </Typography>
             <NombreTextFieldHint helperText="" name="nombre_autres_etudiants" label="Combien d’étudiants sont actuellement en formation directe auprès de la plateforme (stage recherche, Licence, Master, M2,BTS, DUT...) ?" />
-            <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "bold", mt: 4 }}>
+            <Typography variant="h6" component="h2" sx={{ mt: 4 }}>
                 Apprentis/alternants
             </Typography>
             <NombreTextFieldHint helperText="" name="nombre_apprentis_alternants" label="Combien d’apprentis/alternants sont actuellement en formation directe auprès de la plateforme ?" />
