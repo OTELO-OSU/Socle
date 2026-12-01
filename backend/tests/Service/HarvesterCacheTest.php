@@ -3,6 +3,7 @@
 namespace App\Tests\Service;
 
 use App\Entity\Harvester;
+use App\Entity\Entite;
 use App\Entity\Plateforme;
 use App\Entity\PlateformeHistorique;
 use App\Entity\PlateformeTags;
@@ -25,6 +26,92 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class HarvesterCacheTest extends TestCase
 {
+    public function testUnitesPourMachineAuthentifiee(): void
+    {
+        $machineRepository = $this->createMock(EntityRepository::class);
+        $machineRepository->expects(self::once())->method('findOneBy')
+            ->with(['clientId' => 'client', 'clientSecret' => hash('sha256', 'secret')])
+            ->willReturn(new UtilisateurMachine());
+        $unite = (new Entite())->setNom('Unité');
+        (new \ReflectionProperty(Entite::class, 'id'))->setValue($unite, 7);
+        $entites = $this->createMock(EntityRepository::class);
+        $entites->expects(self::once())->method('findBy')->with(['laboratoire' => true])->willReturn([$unite]);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturnCallback(static fn(string $class) => match ($class) {
+            UtilisateurMachine::class => $machineRepository,
+            Entite::class => $entites,
+        });
+        $service = new HarvesterService($em, new MockHttpClient(), $this->createStub(Security::class), $this->createStub(PlateformeService::class), $this->createStub(TranslatorInterface::class), new ArrayAdapter());
+
+        self::assertSame([['id' => 7, 'nom' => 'Unité']], $service->getUnitesPourMachine('client', 'secret'));
+    }
+
+    public function testUnitesPourMachineRejetteLesIdentifiantsInvalides(): void
+    {
+        $repository = $this->createStub(EntityRepository::class);
+        $repository->method('findOneBy')->willReturn(null);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repository);
+        $service = new HarvesterService($em, new MockHttpClient(), $this->createStub(Security::class), $this->createStub(PlateformeService::class), $this->createStub(TranslatorInterface::class), new ArrayAdapter());
+
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class);
+        $service->getUnitesPourMachine('client', 'incorrect');
+    }
+
+    public function testUnitesExportablesDepuisInstancesRecentesEtAnciennes(): void
+    {
+        $repository = $this->createStub(EntityRepository::class);
+        $repository->method('findAll')->willReturn([
+            (new Harvester())->setHost('recent.example.org')->setClientId('client')->setClientSecret('secret'),
+            (new Harvester())->setHost('ancien.example.org')->setClientId('client')->setClientSecret('secret'),
+            (new Harvester())->setHost('erreur.example.org')->setClientId('client')->setClientSecret('secret'),
+        ]);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturnCallback(static function (string $class) use ($repository) {
+            if ($class === Harvester::class) {
+                return $repository;
+            }
+            throw new \LogicException('Dépôt inattendu : ' . $class);
+        });
+        $repository->method('findOneBy')->willReturn((new Harvester())->setHost('ancien.example.org')->setClientId('client')->setClientSecret('secret'));
+        $security = $this->createStub(Security::class);
+        $security->method('getUser')->willReturn((new Utilisateur())->setRoles(['ROLE_ADMIN']));
+        $requests = [];
+        $client = new MockHttpClient(static function (string $method, string $url) use (&$requests): MockResponse {
+            $parts = parse_url($url);
+            $host = $parts['host'];
+            $path = $parts['path'];
+            $requests[] = $host . $path;
+            if ($host === 'erreur.example.org') {
+                return new MockResponse('', ['http_code' => 503]);
+            }
+            if ($host === 'recent.example.org') {
+                return new MockResponse(json_encode([['id' => 7, 'nom' => 'Sans plateforme']], JSON_THROW_ON_ERROR));
+            }
+            if ($path === '/api/hmt/unites/export') {
+                return new MockResponse('', ['http_code' => 404]);
+            }
+            if ($path === '/api/hmt/plateformes/export') {
+                return new MockResponse('[{"id":1},{"id":2}]');
+            }
+            return new MockResponse(json_encode(['references' => [], 'platform' => ['dernier_historique' => [
+                'laboratoire_operateur_id' => 7, 'laboratoire_operateur_nom' => 'Ancienne unité',
+            ]]], JSON_THROW_ON_ERROR));
+        });
+        $service = new HarvesterService($em, $client, $security, $this->createStub(PlateformeService::class), $this->createStub(TranslatorInterface::class), new ArrayAdapter());
+
+        $resultat = $service->getUnitesDistantesPourExport();
+        self::assertSame([
+            ['host' => 'recent.example.org', 'id' => 7, 'nom' => 'Sans plateforme'],
+            ['host' => 'ancien.example.org', 'id' => 7, 'nom' => 'Ancienne unité'],
+        ], $resultat['unites']);
+        self::assertSame(['erreur.example.org'], $resultat['instances_indisponibles']);
+        self::assertSame(['ancien.example.org'], $resultat['instances_anciennes']);
+        self::assertCount(6, $requests);
+        $service->getUnitesDistantesPourExport();
+        self::assertCount(7, $requests);
+    }
+
     public function testListeMachineContientLesUtilisateursDeInstanceSource(): void
     {
         $machineUser = new Utilisateur();
