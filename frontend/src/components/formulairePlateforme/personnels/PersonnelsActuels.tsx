@@ -809,7 +809,7 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
             ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
             ?? null;
         const label = typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant);
-        return label !== "IT Statutaire" && label !== "IT CDD" && label !== "Chercheur Statutaire" && label !== "Chercheur CDD" && label !== "Doctorant";
+        return label !== "IT Statutaire" && label !== "IT CDD" && label !== "IT CDI" && label !== "Chercheur Statutaire" && label !== "Chercheur CDD" && label !== "Chercheur CDI" && label !== "Doctorant";
     });
 
     const personnelsInfoIncomplete = autres.filter((personnel) => {
