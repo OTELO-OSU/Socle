@@ -707,8 +707,39 @@ class PlateformeService
             'instances_indisponibles' => $moissonnage['instances_indisponibles'],
             'tags_export' => $this->tagService->getUtilisateurTags($this->security->getUser()),
             'unites_export' => $this->uniteService->getUtilisateurUnites($this->security->getUser()),
+            'unites_distantes_export' => $this->getUnitesDistantesExportables($plateformesMoissonnees),
             'filtres' => $tagsExport
         ];
+    }
+
+    /**
+     * Les unités distantes ne sont exportables que par les profils pouvant tout exporter.
+     *
+     * @param array<int, array<string, mixed>> $plateformesMoissonnees
+     * @return array<int, array{host: string, id: int, nom: string}>
+     */
+    private function getUnitesDistantesExportables(array $plateformesMoissonnees): array
+    {
+        if (!$this->security->isGranted(PlateformeVoter::EXPORTER_ABSOLUMENT_TOUT, Plateforme::class)) {
+            return [];
+        }
+
+        $unites = [];
+        foreach ($plateformesMoissonnees as $plateforme) {
+            $id = $plateforme['dernier_historique']['laboratoire_operateur_id'] ?? null;
+            $host = $plateforme['instance_host'] ?? null;
+            if ($id === null || $host === null) {
+                continue;
+            }
+
+            $unites[$host . '|' . $id] = [
+                'host' => $host,
+                'id' => (int) $id,
+                'nom' => (string) ($plateforme['dernier_historique']['laboratoire_operateur_nom'] ?? $id),
+            ];
+        }
+
+        return array_values($unites);
     }
 
     private function plateformeMoissonneeCorrespondRecherche(array $plateforme, string $search): bool

@@ -133,15 +133,23 @@ class ExcelService
         return $this->exportPlatformsToExcel($tagId);
     }
 
-    public function exportPlatformsByUnitRorToExcel(int $laboId): string
+    public function exportPlatformsByUnitRorToExcel(int $laboId, ?string $host = null): string
     {
+        if ($host !== null) {
+            // L'id d'une unité distante n'a de sens que dans son instance : l'export est limité à celle-ci
+            if (!$this->security->isGranted(PlateformeVoter::EXPORTER_ABSOLUMENT_TOUT, Plateforme::class)) {
+                throw new UnauthorizedHttpException('Bearer', $this->translator->trans('plateforme.exception.exporter_par_unite'));
+            }
+            return $this->exportPlatformsToExcel(null, $laboId, $host);
+        }
+
         if (!$this->security->isGranted(PlateformeVoter::EXPORT_UNITE, $this->em->getRepository(Entite::class)->find($laboId))) {
             throw new UnauthorizedHttpException('Bearer', $this->translator->trans('plateforme.exception.exporter_par_unite'));
         }
         return $this->exportPlatformsToExcel(null, $laboId);
     }
 
-    private function exportPlatformsToExcel(?int $tagId = null, ?int $laboId = null): string
+    private function exportPlatformsToExcel(?int $tagId = null, ?int $laboId = null, ?string $hostDistant = null): string
     {
         if (!$this->security->getUser()) {
             throw new UnauthorizedHttpException('Bearer', $this->translator->trans('auth.exception.non_connecte'));
@@ -149,7 +157,8 @@ class ExcelService
 
         $platforms = [];
 
-        foreach ($this->em->getRepository(Plateforme::class)->findAll() as $platform) {
+        $plateformesLocales = $hostDistant === null ? $this->em->getRepository(Plateforme::class)->findAll() : [];
+        foreach ($plateformesLocales as $platform) {
             $lastHistorique = $platform->getLastHistorique();
             if ($lastHistorique === null) {
                 continue;
@@ -170,9 +179,9 @@ class ExcelService
             $platforms[] = $exportData;
         }
 
-        // Une unité est locale : on n'interroge pas les harvesters pour un export par unité
-        $plateformesHarvestees = $laboId === null
-            ? $this->harvesterService->getToutesLesPlateformesHarvestePourExport($tagId)
+        // Une unité locale n'existe pas dans les harvesters : ils ne sont interrogés que pour un export global ou une unité distante
+        $plateformesHarvestees = $laboId === null || $hostDistant !== null
+            ? $this->harvesterService->getToutesLesPlateformesHarvestePourExport($tagId, $laboId, $hostDistant)
             : [];
 
         foreach ($plateformesHarvestees as $host => $remotePlatforms) {

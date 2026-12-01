@@ -61,7 +61,7 @@ class ExcelControllerTest extends WebTestCase
         $excelService
             ->expects($this->once())
             ->method('exportPlatformsByUnitRorToExcel')
-            ->with('2')
+            ->with('2', null)
             ->willReturn('xlsx-content');
         static::getContainer()->set(ExcelService::class, $excelService);
 
@@ -69,6 +69,21 @@ class ExcelControllerTest extends WebTestCase
 
         $this->assertResponseStatusCodeSame(200);
         $this->assertSame('xlsx-content', $this->client->getResponse()->getContent());
+    }
+
+    public function testExportPlateformesParUniteDistanteTransmetLHost(): void
+    {
+        $excelService = $this->createMock(ExcelService::class);
+        $excelService
+            ->expects($this->once())
+            ->method('exportPlatformsByUnitRorToExcel')
+            ->with('2', 'harvester.example.org')
+            ->willReturn('xlsx-content');
+        static::getContainer()->set(ExcelService::class, $excelService);
+
+        $this->client->request('GET', '/api/export/plateformes/unite?laboId=2&host=harvester.example.org');
+
+        $this->assertResponseStatusCodeSame(200);
     }
 
     public function testExportPlateformesParTagRejetteUnIdAbsent(): void

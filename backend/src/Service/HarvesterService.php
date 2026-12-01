@@ -375,7 +375,7 @@ class HarvesterService
         return ['plateformes' => $resultat, 'instances_indisponibles' => $instancesIndisponibles];
     }
 
-    public function getToutesLesPlateformesHarvestePourExport(?int $tagId = null, ?int $laboId = null): array
+    public function getToutesLesPlateformesHarvestePourExport(?int $tagId = null, ?int $laboId = null, ?string $hostFiltre = null): array
     {
         if (!$this->security->getUser()) {
             throw new UnauthorizedHttpException('Bearer', $this->translator->trans('auth.exception.non_connecte'));
@@ -384,6 +384,9 @@ class HarvesterService
         $platformsByHost = [];
         foreach ($this->em->getRepository(Harvester::class)->findAll() as $harvester) {
             $host = $harvester->getHost();
+            if ($hostFiltre !== null && $host !== $hostFiltre) {
+                continue;
+            }
 
             try {
                 $response = $this->httpClient->request('GET', "https://$host/api/hmt/plateformes/export", [

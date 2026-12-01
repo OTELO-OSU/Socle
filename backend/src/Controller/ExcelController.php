@@ -64,11 +64,14 @@ final class ExcelController extends AbstractController
             throw new BadRequestHttpException($this->translator->trans('excel.exception.labo_id_obligatoire'));
         }
 
-        $content = $this->es->exportPlatformsByUnitRorToExcel($laboId);
+        $host = trim((string) $request->query->get('host', ''));
+        $host = $host === '' ? null : $host;
+
+        $content = $this->es->exportPlatformsByUnitRorToExcel($laboId, $host);
 
         return new Response($content, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="plateformes_unite_' . rawurlencode($laboId) . '.xlsx"',
+            'Content-Disposition' => 'attachment; filename="plateformes_unite_' . ($host !== null ? rawurlencode($host) . '_' : '') . rawurlencode($laboId) . '.xlsx"',
         ]);
     }
 }
