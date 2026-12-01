@@ -117,6 +117,14 @@ final class HarvesterController extends AbstractController
         return $this->json($plateformes, 200, [], ['groups' => ['plateforme:list:publique']]);
     }
 
+    #[Route('/hmt/unites/export', methods: ['GET'])]
+    public function getUnitesPourExport(Request $request): Response
+    {
+        [$clientId, $clientSecret] = $this->getMachineCredentials($request);
+
+        return $this->json($this->hs->getUnitesPourMachine($clientId, $clientSecret));
+    }
+
     #[Route('/hmt/plateformes/export', methods: ['GET'])]
     public function getToutesLesPlateformesPourExport(Request $request): Response
     {

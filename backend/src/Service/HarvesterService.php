@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Entity\Entite;
 use App\Entity\Harvester;
 use App\Entity\Plateforme;
 use App\Entity\Utilisateur;
@@ -190,6 +191,109 @@ class HarvesterService
         ]) ?? throw new NotFoundHttpException($this->translator->trans('utilisateur.exception.utilisateur_machine_nf'));
     }
 
+    public function getUnitesPourMachine(string $clientId, string $clientSecret): array
+    {
+        $this->getUtilisateurMachine($clientId, $clientSecret);
+
+        return array_map(
+            static fn(Entite $unite): array => ['id' => $unite->getId(), 'nom' => $unite->getNom()],
+            $this->em->getRepository(Entite::class)->findBy(['laboratoire' => true])
+        );
+    }
+
+    public function getUnitesDistantesPourExport(): array
+    {
+        if (!$this->security->getUser()) {
+            throw new UnauthorizedHttpException('Bearer', $this->translator->trans('auth.exception.non_connecte'));
+        }
+
+        $unites = [];
+        $instancesIndisponibles = [];
+        $instancesAnciennes = [];
+        foreach ($this->em->getRepository(Harvester::class)->findAll() as $harvester) {
+            $host = $harvester->getHost();
+            $cacheKey = 'unites_export_v2_' . substr(hash('sha256', json_encode([
+                $host, $harvester->getClientId(), $harvester->getClientSecret()
+            ], JSON_THROW_ON_ERROR)), 0, 36);
+            try {
+                $unitesInstance = $this->cache->get($cacheKey, function (ItemInterface $item) use ($harvester, $host): array {
+                    try {
+                        $response = $this->httpClient->request('GET', "https://$host/api/hmt/unites/export", [
+                            'timeout' => 10,
+                            'headers' => [
+                                'Accept' => 'application/json',
+                                'Authorization' => 'Basic ' . base64_encode($harvester->getClientId() . ':' . $harvester->getClientSecret()),
+                            ],
+                        ]);
+                        $status = $response->getStatusCode();
+                        $ancienne = $status === 404;
+                        if ($status === 404) {
+                            $unites = $this->getUnitesExportAncienneInstance($host);
+                        } elseif ($status >= 400) {
+                            throw new ServiceUnavailableHttpException(null, sprintf($this->translator->trans('harvester.exception.harvester_refused'), $host));
+                        } else {
+                            $unites = $response->toArray(false);
+                        }
+                    } catch (TransportExceptionInterface | DecodingExceptionInterface $e) {
+                        throw new ServiceUnavailableHttpException(null, sprintf($this->translator->trans('harvester.exception.harvester_indisponible_fetch'), $host), $e);
+                    }
+
+                    if (!array_is_list($unites)) {
+                        throw new ServiceUnavailableHttpException(null, sprintf($this->translator->trans('harvester.exception.harvester_invalide_list'), $host));
+                    }
+                    foreach ($unites as $unite) {
+                        if (!is_array($unite) || !is_int($unite['id'] ?? null) || $unite['id'] <= 0 || !is_string($unite['nom'] ?? null)) {
+                            throw new ServiceUnavailableHttpException(null, sprintf($this->translator->trans('harvester.exception.harvester_invalide_list'), $host));
+                        }
+                    }
+                    $item->expiresAfter(3600);
+                    return ['unites' => $unites, 'ancienne' => $ancienne];
+                });
+            } catch (ServiceUnavailableHttpException) {
+                $instancesIndisponibles[] = $host;
+                continue;
+            }
+
+            if ($unitesInstance['ancienne']) {
+                $instancesAnciennes[] = $host;
+            }
+            foreach ($unitesInstance['unites'] as $unite) {
+                $unites[] = ['host' => $host, 'id' => $unite['id'], 'nom' => $unite['nom']];
+            }
+        }
+
+        return ['unites' => $unites, 'instances_indisponibles' => $instancesIndisponibles, 'instances_anciennes' => $instancesAnciennes];
+    }
+
+    private function getUnitesExportAncienneInstance(string $host): array
+    {
+        $parHost = $this->getToutesLesPlateformesHarvestePourExport(null, null, $host);
+        if (!array_key_exists($host, $parHost)) {
+            throw new ServiceUnavailableHttpException(null, $this->translator->trans('harvester.exception.harvester_nf'));
+        }
+        $plateformes = $parHost[$host];
+        $unites = [];
+        foreach ($plateformes as $plateforme) {
+            $id = $plateforme['id'] ?? null;
+            if (!is_int($id) && !(is_string($id) && ctype_digit($id))) {
+                throw new ServiceUnavailableHttpException(null, sprintf($this->translator->trans('harvester.exception.harvester_invalide_list'), $host));
+            }
+            $data = $this->getPlateformeHarvesteExportDataSansPermission((int) $id, $host);
+            $historique = $data['platform']['dernier_historique'] ?? [];
+            $uniteId = $historique['laboratoire_operateur_id'] ?? null;
+            if ($uniteId === null) {
+                continue;
+            }
+            $nom = $historique['laboratoire_operateur_nom'] ?? $data['references']['entite'][(string) $uniteId] ?? null;
+            if (!is_int($uniteId) || $uniteId <= 0 || !is_string($nom) || $nom === '') {
+                throw new ServiceUnavailableHttpException(null, sprintf($this->translator->trans('harvester.exception.harvester_invalide_list'), $host));
+            }
+            $unites[$uniteId] = ['id' => $uniteId, 'nom' => $nom];
+        }
+
+        return array_values($unites);
+    }
+
     public function getListePlateformeHarveste(bool $failOnUnavailable = false): array
     {
         // verifier que le user est connecté
@@ -375,7 +479,7 @@ class HarvesterService
         return ['plateformes' => $resultat, 'instances_indisponibles' => $instancesIndisponibles];
     }
 
-    public function getToutesLesPlateformesHarvestePourExport(?int $tagId = null, ?int $laboId = null): array
+    public function getToutesLesPlateformesHarvestePourExport(?int $tagId = null, ?int $laboId = null, ?string $hostFiltre = null): array
     {
         if (!$this->security->getUser()) {
             throw new UnauthorizedHttpException('Bearer', $this->translator->trans('auth.exception.non_connecte'));
@@ -384,6 +488,9 @@ class HarvesterService
         $platformsByHost = [];
         foreach ($this->em->getRepository(Harvester::class)->findAll() as $harvester) {
             $host = $harvester->getHost();
+            if ($hostFiltre !== null && $host !== $hostFiltre) {
+                continue;
+            }
 
             try {
                 $response = $this->httpClient->request('GET', "https://$host/api/hmt/plateformes/export", [

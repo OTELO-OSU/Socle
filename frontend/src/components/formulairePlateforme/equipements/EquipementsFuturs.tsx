@@ -155,6 +155,7 @@ function DialogInstrumentFutur({
     const [step, setStep] = useState(0);
     const dictionnaireContext = useContext(DictionnaireContext);
 
+    const cout = useWatch({ control, name: "cout" });
     const sourceFinancement = (useWatch({
         control,
         name: "source_financement",
@@ -328,7 +329,10 @@ function DialogInstrumentFutur({
                             <RHFSelect name="operation_id" items={dictionnaireContext.operationsOptions} control={control} label="Type d'opération" fullWidth sx={{ mb: 2 }}>
                             </RHFSelect>
                             <NombreTextField name="annee_achat_envisagee" label="Année d'achat envisagée" type="number" fullWidth sx={{ mb: 2 }} />
-                            <NombreTextField name="cout" label="Coût (k€)" type="number" fullWidth sx={{ mb: 2 }} />
+                            <NombreTextField name="cout" label="Coût (k€)" type="number" fullWidth sx={{ mb: 2 }}
+                                helperText={(cout ?? 0) >= 10000
+                                    ? <Box component="span" sx={{ color: "warning.main" }}>Attention : le coût est en k€ (1 k€ = 1 000 €), et non en €.</Box>
+                                    : undefined} />
 
 
                             <Stack direction="row" spacing={2} sx={{ justifyContent: "end" }}>

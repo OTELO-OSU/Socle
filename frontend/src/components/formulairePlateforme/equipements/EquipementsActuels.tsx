@@ -152,6 +152,7 @@ function DialogInstrumentActuel({
     const { control, handleSubmit, reset, setValue, getValues, trigger } = formInstru;
     const [step, setStep] = useState(0);
 
+    const cout = useWatch({ control, name: "cout" });
     const sourceFinancement = (useWatch({
         control,
         name: "source_financement",
@@ -328,7 +329,10 @@ function DialogInstrumentActuel({
                             <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
                                 <NombreTextField
                                     size="medium"
-                                    name="cout" label="Coût (k€)" type="number" fullWidth sx={{ mb: 2 }} />
+                                    name="cout" label="Coût (k€)" type="number" fullWidth sx={{ mb: 2 }}
+                                    helperText={(cout ?? 0) >= 10000
+                                        ? <Box component="span" sx={{ color: "warning.main" }}>Attention : le coût est en k€ (1 k€ = 1 000 €), et non en €.</Box>
+                                        : undefined} />
                                 <NombreTextField
                                     size="medium"
                                     name="valeur_remplacement" label="Valeur de remplacement (k€)" type="number" fullWidth sx={{ mb: 2 }} />

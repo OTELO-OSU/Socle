@@ -8,6 +8,8 @@ import { AuthContext } from "../context/authContext";
 import { DictionnaireContext } from "../context/dictionnaireContext";
 import type { SelectOption } from "../provider/DictionnaireProvider";
 
+type UniteExportOption = SelectOption & { host?: string };
+
 function IconeTitre({ brouillon }: { brouillon: boolean }) {
     if (brouillon) {
         return <Save />
@@ -154,7 +156,7 @@ function PlateformeCard({ plateforme, harvester, host }: { plateforme: Plateform
 export function ListePlateforme() {
     const [plateformes, setPlateformes] = useState<PlateformeLight[]>([]);
     const [tagsExport, setTagsExport] = useState<SelectOption[]>([]);
-    const [uniteExport, setUniteExport] = useState<SelectOption[]>([]);
+    const [uniteExport, setUniteExport] = useState<UniteExportOption[]>([]);
     const [recherche, setRecherche] = useState('');
     const [critereTri, setCritereTri] = useState<'habituel' | 'validation' | 'modification'>('habituel');
     const [ordreTri, setOrdreTri] = useState<'asc' | 'desc'>('desc');
@@ -166,8 +168,11 @@ export function ListePlateforme() {
     const [isLoading, setIsLoading] = useState(false);
     const [erreurChargement, setErreurChargement] = useState<string | null>(null);
     const [instancesIndisponibles, setInstancesIndisponibles] = useState<string[]>([]);
+    const [instancesUnitesIndisponibles, setInstancesUnitesIndisponibles] = useState<string[]>([]);
+    const [instancesUnitesAnciennes, setInstancesUnitesAnciennes] = useState<string[]>([]);
     const [exportTagId, setExportTagId] = useState('');
     const [exportLaboId, setExportLaboId] = useState('');
+    const [exportHost, setExportHost] = useState<string | undefined>(undefined);
     const [exportEnCours, setExportEnCours] = useState(false);
     const [exportErreur, setExportErreur] = useState<string | null>(null);
 
@@ -196,7 +201,7 @@ export function ListePlateforme() {
             setIsLoading(true);
             setErreurChargement(null);
             try {
-                const { plateformes, pages_total, tags_export, unites_export, filtres, instances_indisponibles } = await fetchPlateformeListeParPage(page, recherche, tagsSelectionnes.length ? tagsSelectionnes : null, tri);
+                const { plateformes, pages_total, tags_export, unites_export, unites_distantes_export, instances_unites_indisponibles, instances_unites_anciennes, filtres, instances_indisponibles } = await fetchPlateformeListeParPage(page, recherche, tagsSelectionnes.length ? tagsSelectionnes : null, tri);
                 if (!actif) return;
                 const pagesDisponibles = Math.max(1, pages_total);
                 if (page > pagesDisponibles) {
@@ -207,12 +212,20 @@ export function ListePlateforme() {
                 setTagsDispo(filtres);
                 setTotalPages(pagesDisponibles);
                 setInstancesIndisponibles(instances_indisponibles);
+                setInstancesUnitesIndisponibles(instances_unites_indisponibles ?? []);
+                setInstancesUnitesAnciennes(instances_unites_anciennes ?? []);
                 setTagsExport(tags_export.includes(-1)
                     ? dictionnaireContext.tagsOptions
                     : dictionnaireContext.tagsOptions.filter(tag => tags_export.includes(Number(tag.value))));
-                setUniteExport(unites_export.includes(-1)
+                const unitesLocales = unites_export.includes(-1)
                     ? dictionnaireContext.uniteOptions
-                    : dictionnaireContext.uniteOptions.filter(unite => unites_export.includes(Number(unite.value))));
+                    : dictionnaireContext.uniteOptions.filter(unite => unites_export.includes(Number(unite.value)));
+                const unitesDistantes = (unites_distantes_export ?? []).map(unite => ({
+                    value: unite.id,
+                    label: `${unite.nom} (${unite.host})`,
+                    host: unite.host,
+                }));
+                setUniteExport([...unitesLocales, ...unitesDistantes]);
             } catch (error) {
                 if (!actif) return;
                 console.error("Erreur lors du chargement des plateformes :", error);
@@ -254,11 +267,16 @@ export function ListePlateforme() {
                             <Autocomplete
                                 options={uniteExport}
                                 size="small"
-                                onChange={(_event, newValue) => setExportLaboId(newValue?.value.toString() || '')}
+                                getOptionKey={(option) => `${option.host ?? 'local'}-${option.value}`}
+                                isOptionEqualToValue={(option, value) => option.value === value.value && option.host === value.host}
+                                onChange={(_event, newValue) => {
+                                    setExportLaboId(newValue?.value.toString() || '');
+                                    setExportHost(newValue?.host);
+                                }}
                                 sx={{ flex: 1, minWidth: 0, width: { xs: "100%", sm: "auto" } }}
                                 renderInput={(params) => <TextField {...params} label="Unité" />}
                             />
-                            <Button variant="outlined" startIcon={<Download />} disabled={exportEnCours || !laboIdValide} onClick={() => lancerExport(() => downloadPlateformesByUnite(exportLaboId ? Number(exportLaboId) : 0))}>
+                            <Button variant="outlined" startIcon={<Download />} disabled={exportEnCours || !laboIdValide} onClick={() => lancerExport(() => downloadPlateformesByUnite(exportLaboId ? Number(exportLaboId) : 0, exportHost))}>
                                 Exporter par unité
                             </Button>
                         </Stack>
@@ -267,6 +285,16 @@ export function ListePlateforme() {
             )}
             {exportEnCours && <LinearProgress sx={{ mb: 2 }} />}
             {exportErreur && <Typography color="error" sx={{ mb: 2 }}>{exportErreur}</Typography>}
+            {!isLoading && !erreurChargement && instancesUnitesIndisponibles.length > 0 && (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                    Impossible de charger les unités exportables des instances suivantes : {instancesUnitesIndisponibles.join(', ')}.
+                </Alert>
+            )}
+            {!isLoading && !erreurChargement && instancesUnitesAnciennes.length > 0 && (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                    Les instances suivantes doivent être mises à jour pour afficher les unités sans plateforme : {instancesUnitesAnciennes.join(', ')}.
+                </Alert>
+            )}
             {!isLoading && !erreurChargement && instancesIndisponibles.length > 0 && (
                 <Alert severity="warning" sx={{ mb: 2 }}>
                     La liste est incomplète : impossible de charger les plateformes des instances suivantes : {instancesIndisponibles.join(', ')}.

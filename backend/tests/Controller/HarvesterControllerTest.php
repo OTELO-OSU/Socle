@@ -110,6 +110,22 @@ class HarvesterControllerTest extends WebTestCase
         $this->assertSame(2, $data[1]['id']);
     }
 
+    public function testListeUnitesExportMachine(): void
+    {
+        $service = $this->createMock(HarvesterService::class);
+        $service->expects($this->once())->method('getUnitesPourMachine')
+            ->with('client-123', 'secret-456')
+            ->willReturn([['id' => 7, 'nom' => 'Unité distante']]);
+        static::getContainer()->set(HarvesterService::class, $service);
+
+        $this->client->request('GET', '/api/hmt/unites/export', [], [], [
+            'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('client-123:secret-456'),
+        ]);
+
+        $this->assertResponseStatusCodeSame(200);
+        self::assertSame([['id' => 7, 'nom' => 'Unité distante']], json_decode($this->client->getResponse()->getContent(), true));
+    }
+
     public function testListeMachineSerialiseLesPersonnesAyantAcces(): void
     {
         $utilisateur = (new Utilisateur())->setPrenom('Alice')->setNom('Distante')->setEmail('alice@example.org');

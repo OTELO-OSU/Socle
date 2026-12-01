@@ -48,7 +48,6 @@ function ChampNombre<TFieldValues extends FieldValues>({ field, fieldState, labe
             inputMode="decimal"
             value={displayValue}
             error={!!fieldState.error}
-            helperText={fieldState.error?.message}
             onBlur={field.onBlur}
             inputRef={field.ref}
             name={field.name}
@@ -75,6 +74,7 @@ function ChampNombre<TFieldValues extends FieldValues>({ field, fieldState, labe
                 }
             }}
             {...restProps}
+            helperText={fieldState.error?.message ?? restProps.helperText}
         />
     );
 }

@@ -699,6 +699,10 @@ class PlateformeService
             ];
         }
 
+        $unitesDistantes = $this->security->isGranted(PlateformeVoter::EXPORTER_ABSOLUMENT_TOUT, Plateforme::class)
+            ? $this->harvesterService->getUnitesDistantesPourExport()
+            : ['unites' => [], 'instances_indisponibles' => [], 'instances_anciennes' => []];
+
         return [
             'plateformes' => $plateformes,
             'page' => $page,
@@ -707,6 +711,9 @@ class PlateformeService
             'instances_indisponibles' => $moissonnage['instances_indisponibles'],
             'tags_export' => $this->tagService->getUtilisateurTags($this->security->getUser()),
             'unites_export' => $this->uniteService->getUtilisateurUnites($this->security->getUser()),
+            'unites_distantes_export' => $unitesDistantes['unites'],
+            'instances_unites_indisponibles' => $unitesDistantes['instances_indisponibles'],
+            'instances_unites_anciennes' => $unitesDistantes['instances_anciennes'],
             'filtres' => $tagsExport
         ];
     }

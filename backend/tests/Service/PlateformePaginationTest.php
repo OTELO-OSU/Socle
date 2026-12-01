@@ -65,9 +65,22 @@ class PlateformePaginationTest extends TestCase
             'plateformes' => $distantes,
             'instances_indisponibles' => $instancesIndisponibles,
         ]);
+        $harvester->method('getUnitesDistantesPourExport')->willReturn([
+            'unites' => [['host' => 'distant', 'id' => 7, 'nom' => 'Unité distante']],
+            'instances_indisponibles' => [],
+            'instances_anciennes' => [],
+        ]);
         $pseudoIdMapping = $this->createStub(PlateformePseudoIdMappingService::class);
 
         return new PlateformeService($em, $tags, $security, $this->createStub(TranslatorInterface::class), $unites, $this->createStub(HttpClientInterface::class), $harvester, $pseudoIdMapping, new ArrayAdapter(), $this->createStub(NormalizerInterface::class));
+    }
+
+    public function testUnitesExportablesIndependantesDesPlateformesVisibles(): void
+    {
+        $resultat = $this->service([])->getPlateformeParPage(1, null, null);
+
+        self::assertSame([], $resultat['plateformes']);
+        self::assertSame([['host' => 'distant', 'id' => 7, 'nom' => 'Unité distante']], $resultat['unites_distantes_export']);
     }
 
     public function testPaginationTrieLesDeuxSourcesAvantDecoupage(): void
