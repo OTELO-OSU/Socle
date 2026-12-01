@@ -751,6 +751,16 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
         return typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) == "IT CDD";
     });
 
+    const personnelsItCDI = personnels.filter((personnel) => {
+        const corps = plateformeDictionnaire?.corps?.[String(personnel.utilisateur.corps_id)]
+            ?? dictionnaireContext?.corps.find(c => c.id === personnel.utilisateur.corps_id)
+            ?? null;
+        const typeContrat = plateformeDictionnaire?.types_contrat?.[String(personnel.utilisateur.type_contrat_id)]
+            ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
+            ?? null;
+        return typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) == "IT CDI";
+    });
+
     const personnelsChercheursStatutaires = personnels.filter((personnel) => {
         const corps = plateformeDictionnaire?.corps?.[String(personnel.utilisateur.corps_id)]
             ?? dictionnaireContext?.corps.find(c => c.id === personnel.utilisateur.corps_id)
@@ -769,6 +779,16 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
             ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
             ?? null;
         return typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) == "Chercheur CDD";
+    });
+
+    const personnelsChercheursCDI = personnels.filter((personnel) => {
+        const corps = plateformeDictionnaire?.corps?.[String(personnel.utilisateur.corps_id)]
+            ?? dictionnaireContext?.corps.find(c => c.id === personnel.utilisateur.corps_id)
+            ?? null;
+        const typeContrat = plateformeDictionnaire?.types_contrat?.[String(personnel.utilisateur.type_contrat_id)]
+            ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
+            ?? null;
+        return typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) == "Chercheur CDI";
     });
 
     const doctorants = personnels.filter((personnel) => {
@@ -814,8 +834,10 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
 
     const categories = [
         { titre: "Personnels IT statutaires de la plateforme", personnels: personnelsItStatutaire },
+        { titre: "Personnels IT CDI de la plateforme", personnels: personnelsItCDI },
         { titre: "Personnels IT CDD de la plateforme", personnels: personnelsItCDD },
         { titre: "Personnels chercheurs statutaires opérant directement la plateforme", personnels: personnelsChercheursStatutaires },
+        { titre: "Personnels chercheurs CDI opérant directement la plateforme", personnels: personnelsChercheursCDI },
         { titre: "Personnels chercheurs CDD opérant directement la plateforme", personnels: personnelsChercheursCDD },
         { titre: "Doctorants directement en formation auprès de la plateforme", personnels: doctorants },
         ...(personnelsInfoIncomplete.length > 0 ? [{ titre: "Classification non déterminable - informations incomplètes (type de contrat et corps requis)", personnels: personnelsInfoIncomplete }] : []),
@@ -850,7 +872,7 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
                                 onDelete={() => handleDeletePersonnel(personnel.utilisateur_id)}
                                 onQuotaUpdate={(number) => handleUpdateQuotite(personnel.utilisateur_id, number)}
                                 onAgentUpdate={(agent) => handleUpdateAgent(personnel.utilisateur_id, agent)}
-                                onResponsibilitiesUpdate={(responsable_scientifique, responsable_technique) => 
+                                onResponsibilitiesUpdate={(responsable_scientifique, responsable_technique) =>
                                     handleUpdateResponsibilities(personnel.utilisateur_id, responsable_scientifique, responsable_technique)
                                 }
                                 disabled={disabled}
