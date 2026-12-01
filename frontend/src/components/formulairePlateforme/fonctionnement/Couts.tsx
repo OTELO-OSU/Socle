@@ -4,7 +4,7 @@ import { RHFSelect } from "../../RHFTextSelect";
 import { useContext } from "react";
 import { DictionnaireContext } from "../../../context/dictionnaireContext";
 import LayoutLabelHintInput from "../../LayoutLabelHintInput";
-import NombreTextFieldHint from "../../NombreTextFieldHint";
+import MontantFonctionnement from "./MontantFonctionnement";
 import type { PlateformeDictionnaire } from "../../../services/plateformeService";
 
 export default function Couts({ disabled = false }: { disabled?: boolean }) {
@@ -33,21 +33,11 @@ export default function Couts({ disabled = false }: { disabled?: boolean }) {
             <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "bold", mt: 2 }}>
                 Coût annuel de fonctionnement</Typography>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mt: 2 }}>
-                <NombreTextFieldHint labelTF="Coût" slotProps={
-                    { input: { endAdornment: "k€" } }
-                } label="Matériel et consommables" name="materiel_consommable" helperText="Tout petit équipement nécessaire au fonctionnement quotidien de la plateforme (gaz, contenant, solvants, acides, EPI...)" />
-                <NombreTextFieldHint labelTF="Coût" slotProps={
-                    { input: { endAdornment: "k€" } }
-                } label="Contrats d'entretien" name="contrat_entretien" helperText="Contrats avec des entreprises extérieures (ou le fournisseur de l’équipement) opérant sur la maintenance, calibration, SAV, de l’instrument" />
-                <NombreTextFieldHint labelTF="Coût" slotProps={
-                    { input: { endAdornment: "k€" } }
-                } label="Études et prestations" name="etude_prestation" helperText="Tout type de sous-traitance externe (hors entretien)" />
-                <NombreTextFieldHint labelTF="Coût" slotProps={
-                    { input: { endAdornment: "k€" } }
-                } label="Fluides et énergies (chauffage, électricité, eau, refroidissement...)" name="fluide_energie" helperText="Dépenses liées à la consommation en eau et en électricité de la plateforme et des instruments (fonctionnement des instruments, chauffage, refroidissement climatisation...), si payées directement par la plateforme, ou via une contribution de la plateforme aux frais de fluides et d’énergies du laboratoire" />
-                <NombreTextFieldHint labelTF="Coût" slotProps={
-                    { input: { endAdornment: "k€" } }
-                } label="Missions et frais généraux" name="mission_frais_generaux" helperText="Déplacements en formations/réunions/congrès du personnel de la plateforme et autres frais généraux" />
+                <MontantFonctionnement label="Matériel et consommables" name="materiel_consommable" helperText="Tout petit équipement nécessaire au fonctionnement quotidien de la plateforme (gaz, contenant, solvants, acides, EPI...)" />
+                <MontantFonctionnement label="Contrats d'entretien" name="contrat_entretien" helperText="Contrats avec des entreprises extérieures (ou le fournisseur de l’équipement) opérant sur la maintenance, calibration, SAV, de l’instrument" />
+                <MontantFonctionnement label="Études et prestations" name="etude_prestation" helperText="Tout type de sous-traitance externe (hors entretien)" />
+                <MontantFonctionnement label="Fluides et énergies (chauffage, électricité, eau, refroidissement...)" name="fluide_energie" helperText="Dépenses liées à la consommation en eau et en électricité de la plateforme et des instruments (fonctionnement des instruments, chauffage, refroidissement climatisation...), si payées directement par la plateforme, ou via une contribution de la plateforme aux frais de fluides et d’énergies du laboratoire" />
+                <MontantFonctionnement label="Missions et frais généraux" name="mission_frais_generaux" helperText="Déplacements en formations/réunions/congrès du personnel de la plateforme et autres frais généraux" />
                 <LayoutLabelHintInput label="Somme des coûts" helperText="" >
                     <TextField
                         label="Somme des coûts"

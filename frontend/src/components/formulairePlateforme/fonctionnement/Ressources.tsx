@@ -8,7 +8,7 @@ import { DictionnaireContext } from "../../../context/dictionnaireContext";
 import { formatEmployeurLabel } from "../../../services/formatLabelService";
 import type { SelectOption } from "../../../provider/DictionnaireProvider";
 import LayoutLabelHintInput from "../../LayoutLabelHintInput";
-import NombreTextFieldHint from "../../NombreTextFieldHint";
+import MontantFonctionnement from "./MontantFonctionnement";
 import type { PlateformeDictionnaire, SourceFinancement } from "../../../services/plateformeService";
 
 function DialogModifDetailTutelle({ disabled = false }: { disabled?: boolean }) {
@@ -241,11 +241,7 @@ export default function Ressources({ disabled = false }: { disabled?: boolean })
                     <Typography variant="subtitle1" component="h2" sx={{ fontWeight: "bold", mt: 4 }}>
                         Information Instrument National
                     </Typography>
-                    <NombreTextFieldHint slotProps={{
-                        input: {
-                            endAdornment: 'k€'
-                        }
-                    }} labelTF="Coût" label="Dotation de fonctionnement de la part de l’INSU à titre d’Instrument National" name="dotation_instrument_national" helperText="" />
+                    <MontantFonctionnement label="Dotation de fonctionnement de la part de l’INSU à titre d’Instrument National" name="dotation_instrument_national" helperText="" />
                 </>
             )}
         </Box>
