@@ -163,6 +163,7 @@ export function ListePlateforme() {
     const tri = critereTri === 'habituel' ? critereTri : `${critereTri}_${ordreTri}`;
     const [tagsSelectionnes, setTagsSelectionnes] = useState<number[]>([]);
     const [tagsDispo, setTagsDispo] = useState<{ id: number; nom: string, nombre_plateformes: number }[]>([]);
+    const largeurCompteur = Math.max(1, ...tagsDispo.map(tag => String(tag.nombre_plateformes).length));
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
@@ -302,10 +303,10 @@ export function ListePlateforme() {
                 </Alert>
             )}
             <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 3, alignItems: "flex-start" }}>
-                <Paper component="aside" variant="outlined" sx={{ p: 2, width: { xs: "100%", md: 240 }, flexShrink: 0, boxSizing: "border-box" }}>
+                <Paper component="aside" variant="outlined" sx={{ p: 2, width: { xs: "100%", md: 320 }, flexShrink: 0, boxSizing: "border-box" }}>
                     <Typography component="h2" variant="h6">Filtrer par tag</Typography>
                     <Typography variant="body2" color="text.secondary">Au moins un des tags sélectionnés</Typography>
-                    <FormGroup>
+                    <FormGroup sx={{ gap: 1 }}>
                         {tagsDispo.map(tag => (
                             <FormControlLabel
                                 key={tag.id}
@@ -316,9 +317,9 @@ export function ListePlateforme() {
                                         setPage(1);
                                     }}
                                 />}
-                                label={<Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, width: "100%" }}>
-                                    <Box component="span" sx={{ bgcolor: "primary.main", color: "primary.contrastText", px: 1, py: 0.5, borderRadius: 1 }}>{tag.nom}</Box>
-                                    <span>{tag.nombre_plateformes}</span>
+                                label={<Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, width: "100%", minWidth: 0 }}>
+                                    <Box component="span" title={tag.nom} sx={{ bgcolor: "primary.main", color: "primary.contrastText", px: 1, py: 0.5, borderRadius: 1, fontSize: "0.875rem", flex: 1, minWidth: 0, overflow: "hidden", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{tag.nom}</Box>
+                                    <Box component="span" sx={{ width: `${largeurCompteur}ch`, flexShrink: 0, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{tag.nombre_plateformes}</Box>
                                 </Box>}
                                 sx={{ mr: 0, ".MuiFormControlLabel-label": { flex: 1, minWidth: 0 } }}
                             />
