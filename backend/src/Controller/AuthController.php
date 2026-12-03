@@ -12,6 +12,7 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -65,6 +66,10 @@ final class AuthController extends AbstractController
     #[Route('/connexionFede', methods: ['GET'])]
     public function connexionFede(Request $request): Response
     {
+        if (!$this->params->get('fede_active')) {
+            throw new AccessDeniedHttpException('La connexion fédérée est désactivée.');
+        }
+
         if (!$request->headers->has('mail') || !$request->headers->has('givenname') || !$request->headers->has('sn')) {
             return new RedirectResponse($this->params->get('front_host') . "/callbackCas?status=error");
         }

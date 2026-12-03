@@ -7,6 +7,7 @@ import type { AxiosError } from "axios";
 import { SnackbarContext } from "../context/snackbarContext";
 import type { ApiError } from "../utils/axios";
 import { useNavigate } from "react-router-dom";
+import { FEDE_ACTIVE } from "../utils/constante";
 
 export default function Connexion() {
     const [emailError, setEmailError] = useState(false);
@@ -115,28 +116,34 @@ export default function Connexion() {
                 <Box sx={{ textAlign: 'center' }}>
                     <Typography variant="h4" component="h1">Connexion</Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                        Accédez à votre espace avec votre établissement ou votre compte.
+                        {FEDE_ACTIVE
+                            ? "Accédez à votre espace avec votre établissement ou votre compte."
+                            : "Accédez à votre espace avec votre compte."}
                     </Typography>
                 </Box>
-                <Button
-                    fullWidth
-                    size="large"
-                    variant="contained"
-                    onClick={() => window.location.href = "/loginCAS"}
-                    startIcon={<AccountBalance />}
-                    sx={{
-                        minHeight: 68,
-                        px: 2.5,
-                        fontSize: '1.1rem',
-                        fontWeight: 600,
-                        lineHeight: 1.4,
-                        textTransform: 'none',
-                        '& .MuiButton-startIcon svg': { fontSize: '1.5rem' },
-                    }}
-                >
-                    Se connecter avec votre établissement
-                </Button>
-                <Divider><Typography variant="body2" color="text.secondary">ou avec un compte</Typography></Divider>
+                {FEDE_ACTIVE && (
+                    <>
+                        <Button
+                            fullWidth
+                            size="large"
+                            variant="contained"
+                            onClick={() => window.location.href = "/loginCAS"}
+                            startIcon={<AccountBalance />}
+                            sx={{
+                                minHeight: 68,
+                                px: 2.5,
+                                fontSize: '1.1rem',
+                                fontWeight: 600,
+                                lineHeight: 1.4,
+                                textTransform: 'none',
+                                '& .MuiButton-startIcon svg': { fontSize: '1.5rem' },
+                            }}
+                        >
+                            Se connecter avec votre établissement
+                        </Button>
+                        <Divider><Typography variant="body2" color="text.secondary">ou avec un compte</Typography></Divider>
+                    </>
+                )}
                 <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: 'flex', flexDirection: 'column', width: '100%', gap: 2.5 }}>
                     <FormControl>
                         <FormLabel htmlFor="email">Email</FormLabel>
