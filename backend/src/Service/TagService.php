@@ -36,7 +36,7 @@ class TagService
 
         try {
             $response = $this->httpClient->request('GET', $centralUrl, [
-                'timeout' => 5,
+                'timeout' => 1,
                 'headers' => [
                     'Accept' => 'application/json',
                 ],
@@ -120,29 +120,7 @@ class TagService
             $arrayTags[] = $PlateformeTags->getTagId();
         }
 
-        $centralUrl = $this->params->get('central_tag');
-
-        try {
-            // Requete HTTP vers le service central pour recuperer les tags.
-            $response = $this->httpClient->request('GET', $centralUrl, [
-                'timeout' => 5,
-                'headers' => [
-                    'Accept' => 'application/json',
-                ],
-            ]);
-        } catch (TransportExceptionInterface $e) {
-            throw new ServiceUnavailableHttpException($this->translator->trans('tag.exception.service_central_indisponible'), 0, $e);
-        }
-
-        if ($response->getStatusCode() >= 400) {
-            throw new ServiceUnavailableHttpException(sprintf($this->translator->trans('tag.exception.erreur_http_service_central'), $response->getStatusCode()));
-        }
-
-        $tags = $response->toArray(false);
-
-        if (!is_array($tags)) {
-            throw new ServiceUnavailableHttpException($this->translator->trans('tag.exception.reponse_centrale_invalide'));
-        }
+        $tags = $this->getTags();
 
         $tags = array_values(array_filter($tags, function ($tag) use ($arrayTags) {
             return in_array($tag['id'], $arrayTags, true);
@@ -233,15 +211,19 @@ class TagService
 
     public function getUtilisateurTags(Utilisateur $utilisateur): array
     {
-        $tagsCentral = $this->getTags();
-        $validTagIds = array_map(fn($tag) => $tag['id'], $tagsCentral);
+        try {
+            $validTagIds = array_map(fn($tag) => $tag['id'], $this->getTags());
+        } catch (ServiceUnavailableHttpException) {
+            // Service central indisponible : on garde les tags assignés sans pouvoir les valider
+            $validTagIds = null;
+        }
 
         if (in_array('ROLE_ADMIN', $utilisateur->getRoles()) || in_array('ROLE_DIR_OSU', $utilisateur->getRoles()) || in_array('ROLE_DIR_OSU_DELEGUE', $utilisateur->getRoles())) {
             return [-1];
         }
 
         return array_values(array_filter(
-            array_map(fn(UtilisateurTags $ut) => in_array($ut->getTagId(), $validTagIds) ? $ut->getTagId() : null, $utilisateur->getUtilisateurTags()->toArray()),
+            array_map(fn(UtilisateurTags $ut) => $validTagIds === null || in_array($ut->getTagId(), $validTagIds) ? $ut->getTagId() : null, $utilisateur->getUtilisateurTags()->toArray()),
             fn($tagId) => !is_null($tagId)
         ));
     }

@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\DTO\PlateformeHistoriqueDTO;
 use App\Service\PlateformeService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -22,7 +23,9 @@ final class PlateformeController extends AbstractController
         private readonly PlateformeService $plateformeService,
         private readonly SerializerInterface $serializer,
         private readonly ValidatorInterface $validator,
-        private readonly TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        #[Autowire('%kernel.debug%')]
+        private readonly bool $debug
     ) {}
 
     #[Route('/plateforme', methods: ['GET'])]
@@ -36,8 +39,18 @@ final class PlateformeController extends AbstractController
             $tags = array_map('intval', $tags);
         }
         $tri = $request->query->get('tri', 'habituel');
+        $debut = $this->debug ? hrtime(true) : null;
         $plateformes = $this->plateformeService->getPlateformeParPage($page, $search, $tags, $tri);
-        return $this->json($plateformes, 200, [], ['groups' => ['plateforme:list']]);
+        $debutSerialisation = $this->debug ? hrtime(true) : null;
+        $response = $this->json($plateformes, 200, [], ['groups' => ['plateforme:list']]);
+        if ($this->debug) {
+            $fin = hrtime(true);
+            error_log('[Timer plateforme controleur] ' . json_encode([
+                'service_ms' => round(($debutSerialisation - $debut) / 1e6, 2),
+                'serialisation_ms' => round(($fin - $debutSerialisation) / 1e6, 2),
+            ], JSON_THROW_ON_ERROR));
+        }
+        return $response;
     }
 
     #[Route('/plateforme/publique', methods: ['GET'])]

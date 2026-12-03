@@ -64,6 +64,10 @@ class ExcelService
     /** Écrit la valeur en forçant le type texte si elle pourrait être interprétée comme une formule */
     private function setSafeCellValue(Worksheet $sheet, string $coordinate, mixed $value): void
     {
+        if ($value === null || $value === '') {
+            return;
+        }
+
         if (\is_string($value) && !is_numeric($value) && preg_match('/^\s*[=+\-@]/', $value)) {
             $sheet->setCellValueExplicit($coordinate, $value, DataType::TYPE_STRING);
             return;
@@ -197,6 +201,14 @@ class ExcelService
                 $platforms[] = $exportData;
             }
         }
+
+        usort($platforms, static function (array $a, array $b): int {
+            $pseudoA = $a['platform']['pseudoId'] ?? '';
+            $pseudoB = $b['platform']['pseudoId'] ?? '';
+
+            return (($pseudoA === '') <=> ($pseudoB === ''))
+                ?: strcmp(mb_strtolower($pseudoA), mb_strtolower($pseudoB));
+        });
 
         return $this->exportPlatformeArrayEnExcel($platforms);
     }
@@ -1284,6 +1296,13 @@ class ExcelService
                 $this->setSafeCellValue($sheet18, $col . $row, $sheet18Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
         }
+
+        unset(
+            $sheet1Array, $sheet2Array, $sheet3Array, $sheet4Array, $sheet5Array,
+            $sheet6Array, $sheet7Array, $sheet8Array, $sheet8BisBisArray, $sheet8BisArray,
+            $sheet9Array, $sheet10Array, $sheet11Array, $sheet12Array, $sheet13Array,
+            $sheet14Array, $sheet15Array, $sheet16Array, $sheet17Array, $sheet18Array
+        );
 
         $writer = new Xlsx($spreadsheet);
         ob_start();
