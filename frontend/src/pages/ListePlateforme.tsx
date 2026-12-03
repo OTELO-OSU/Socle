@@ -343,19 +343,20 @@ export function ListePlateforme() {
                     )}
                 </Paper>
                 <Box sx={{ flex: 1, minWidth: 0, width: "100%" }}>
-                    <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} spacing={2} sx={{ my: 2, alignItems: "center" }}>
+                    <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} spacing={2} sx={{ my: 2, alignItems: "center", flexWrap: "nowrap" }}>
                         <TextField
                             type="text"
                             placeholder="Rechercher une plateforme..."
                             helperText="Recherchez aussi par responsable scientifique ou technique."
                             value={recherche}
                             onChange={(e) => { setRecherche(e.target.value); setPage(1); }}
-                            sx={{ width: '55%' }}
+                            sx={{ flex: 1, minWidth: 0 }}
                         />
                         <Pagination
                             count={totalPages}
                             page={page}
                             onChange={(_, newPage) => setPage(newPage)}
+                            sx={{ flexShrink: 0 }}
                         />
                     </Stack>
                     <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 1, alignItems: { sm: "center" } }}>
