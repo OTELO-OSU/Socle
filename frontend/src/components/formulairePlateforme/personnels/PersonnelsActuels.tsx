@@ -1,6 +1,7 @@
-import { Box, Button, Card, CardActions, CardContent, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Link, Stack, TextField, Typography } from "@mui/material";
+import { Alert, AlertTitle, Box, Button, Card, CardActions, CardContent, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Link, Stack, TextField, Typography } from "@mui/material";
 import Account from '@mui/icons-material/AccountCircle';
 import ManageAccounts from "@mui/icons-material/ManageAccounts";
+import WarningIcon from '@mui/icons-material/Warning';
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 import { useContext, useEffect, useState } from "react";
 import { AgentAutocompleteField } from "../../AgentAutocompleteField";
@@ -597,16 +598,21 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, onRe
                 }
                 {canClassifyPersonnel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) ? (
                     <Chip color="info" label={typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant)} size="small" />
-                ) : (
-                    personnel.utilisateur.type_contrat_id || personnel.utilisateur.corps_id ? (
-                        <Typography variant="caption" color="warning.main" sx={{ ml: 1 }}>
-                            ⚠️ Informations incomplètes (type de contrat et corps requis)
-                        </Typography>
-                    ) : null
-                )}
+                ) : null}
                 {estResponsableScientifique && <Chip sx={{ bgcolor: COULEUR_RESPONSABLE_SCIENTIFIQUE }} label="Responsable scientifique" size="small" />}
                 {estResponsableTechnique && <Chip sx={{ bgcolor: COULEUR_RESPONSABLE_TECHNIQUE }} label="Responsable technique" size="small" />}
             </Box >
+            {!canClassifyPersonnel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) && (
+                <Alert
+                    severity="error"
+                    variant="filled"
+                    icon={<WarningIcon />}
+                    sx={{ flexBasis: "100%", order: 1, py: 0.25, fontWeight: 700 }}
+                >
+                    <AlertTitle sx={{ mb: 0, fontWeight: 800 }}>Classification impossible</AlertTitle>
+                    Renseignez le type de contrat et le corps de cet agent pour permettre sa classification.
+                </Alert>
+            )}
             <Box>
                 <IconButton color="primary" disabled={disabled} aria-label="Modifier la quotité" onClick={() => {
                     setNewQuotite(personnel.quotite);
@@ -822,16 +828,6 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
         return !canClassifyPersonnel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant);
     });
 
-    const autresTourner = autres.filter((personnel) => {
-        const corps = plateformeDictionnaire?.corps?.[String(personnel.utilisateur.corps_id)]
-            ?? dictionnaireContext?.corps.find(c => c.id === personnel.utilisateur.corps_id)
-            ?? null;
-        const typeContrat = plateformeDictionnaire?.types_contrat?.[String(personnel.utilisateur.type_contrat_id)]
-            ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
-            ?? null;
-        return canClassifyPersonnel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant);
-    });
-
     const categories = [
         { titre: "Personnels IT statutaires de la plateforme", personnels: personnelsItStatutaire },
         { titre: "Personnels IT CDI de la plateforme", personnels: personnelsItCDI },
@@ -841,7 +837,6 @@ export function PersonnelActuels({ disabled = false }: { disabled?: boolean }) {
         { titre: "Personnels chercheurs CDD opérant directement la plateforme", personnels: personnelsChercheursCDD },
         { titre: "Doctorants directement en formation auprès de la plateforme", personnels: doctorants },
         ...(personnelsInfoIncomplete.length > 0 ? [{ titre: "Classification non déterminable - informations incomplètes (type de contrat et corps requis)", personnels: personnelsInfoIncomplete }] : []),
-        ...(autresTourner.length > 0 ? [{ titre: "Non déterminable", personnels: autresTourner }] : []),
     ];
 
     return (
