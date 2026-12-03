@@ -48,6 +48,14 @@ Firstly you have to rename the .env.example to .env and fill it
 mv .env.example .env
 ```
 
+`FEDE_ACTIVE=false` disables federated login by default, both in the login form
+and on the backend. Set `FEDE_ACTIVE=true` only when `/loginCAS` and the
+backend are protected by a correctly configured Shibboleth installation that
+supplies trusted identity headers; otherwise users can impersonate accounts.
+Restart the containers after changing this setting. For standalone Vite
+development, use `VITE_FEDE_ACTIVE=true` to display the button and configure
+`FEDE_ACTIVE=true` separately in the backend.
+
 Then you have to start the containers
 
 ```sh
@@ -87,3 +95,5 @@ make populate
 [Dictionnaire](./docs/dico.md)
 
 [Tableaux de bord](./docs/tableaux-de-bord.md)
+
+[Connexion fédérée avec Shibboleth](./docs/shibboleth.md)
