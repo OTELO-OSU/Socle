@@ -60,7 +60,7 @@ export default function PageGenerale({ ctx }: { ctx: Contexte }) {
                     <Secteurs parts={utilisation} format={(v) => `${formatNombre(v)} pts`} />
                 </Panneau>
             </Grille>
-            <Panneau titre="Plateformes" sousTitre="Équipements, coût et ETP de l'année sélectionnée">
+            <Panneau titre="Plateformes" sousTitre="Équipements, coût et ETP de l'année sélectionnée" exportable={false}>
                     <TableDonnees hauteur={260} lignes={lignesTable} colonnes={[
                         ...(avecMoissonnees ? [{ cle: "instance", libelle: "Instance", valeur: (l: (typeof lignesTable)[number]) => l.instance }] : []),
                         { cle: "unite", libelle: "UMR / UAR", valeur: (l) => l.unite },

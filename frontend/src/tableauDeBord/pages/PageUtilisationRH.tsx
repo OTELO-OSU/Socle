@@ -86,14 +86,14 @@ export default function PageUtilisationRH({ ctx }: { ctx: Contexte }) {
                 <Panneau titre="Utilisateurs et ETP par plateforme" sousTitre="Un point par plateforme (couleur = UMR)">
                     <Nuage points={points} couleurs={couleurUnite} titreX="Nombre d'utilisateurs (enquête)" titreY="Total ETP personnel" onPoint={(p) => ctx.basculer("p.plateforme", p.libelle)} />
                 </Panneau>
-                <Panneau titre="Utilisateurs">
+                <Panneau titre="Utilisateurs" exportable={false}>
                     <TableDonnees lignes={tableUtilisateurs} hauteur={300} colonnes={[
                         { cle: "labo", libelle: "Laboratoire", valeur: (l) => l.labo },
                         { cle: "type", libelle: "Type d'utilisateur", valeur: (l) => l.type },
                         { cle: "n", libelle: "Répondants", valeur: (l) => l.n, numerique: true, format: (v) => formatNombre(v) },
                     ]} />
                 </Panneau>
-                <Panneau titre="Personnel">
+                <Panneau titre="Personnel" exportable={false}>
                     <TableDonnees lignes={tablePersonnel} hauteur={300} colonnes={[
                         { cle: "unite", libelle: "UMR", valeur: (l) => l.unite },
                         { cle: "statut", libelle: "Statut", valeur: (l) => l.statut },

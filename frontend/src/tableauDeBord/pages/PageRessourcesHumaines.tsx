@@ -20,7 +20,9 @@ export default function PageRessourcesHumaines({ ctx }: { ctx: Contexte }) {
 
     const personnelsPlateformes = useMemo(() => donnees.personnels.filter((r) => ctx.idsPlateformes.has(r.plateformeId)), [donnees, ctx.idsPlateformes]);
     const personnels = useMemo(() => personnelsFiltres(ctx), [ctx]);
-    const legendes = LEGENDES_RH.filter((l) => sensibles && avecGenre ? true : l.valeur !== "genre");
+    // Légende « Genre » proposée seulement si la sélection en contient (ex. : pas pour les seules plateformes moissonnées)
+    const genreDansSelection = personnels.some((r) => r.genre !== null);
+    const legendes = LEGENDES_RH.filter((l) => sensibles && avecGenre && genreDansSelection ? true : l.valeur !== "genre");
     const legendeEffective = legendes.some((l) => l.valeur === legende) ? legende : "statut";
     const legendeActive = LEGENDES_RH.find((l) => l.valeur === legendeEffective)!;
 
@@ -108,7 +110,7 @@ export default function PageRessourcesHumaines({ ctx }: { ctx: Contexte }) {
                         : <Indisponible message={messageSensible} />}
                 </Panneau>
             </Grille>
-            <Panneau titre="Personnels des plateformes" sousTitre="Une ligne par personne et par plateforme (sans nom)">
+            <Panneau titre="Personnels des plateformes" sousTitre="Une ligne par personne et par plateforme (sans nom)" exportable={false}>
                 <Box>
                     <TableDonnees lignes={personnels} hauteur={320} colonnes={[
                         { cle: "plateforme", libelle: "Plateforme", valeur: (r) => ctx.plateformesParId.get(r.plateformeId)?.nom ?? null },

@@ -7,6 +7,7 @@ import { correspond, DIMENSIONS_ENQUETE, DIMENSIONS_EQUIPEMENT, DIMENSIONS_PERSO
 import { useDonneesTableauDeBord } from "./service";
 import { echelleCouleurs } from "./palette";
 import type { TdbDonnees } from "./types";
+import { ContexteExport, type InfosExport } from "./exportImage";
 import { domaine } from "./modele";
 import PageGenerale from "./pages/PageGenerale";
 import PageEquipements from "./pages/PageEquipements";
@@ -107,6 +108,16 @@ export default function TableauxDeBord() {
         };
     }, [data, filtres, intervalles, couleurUnite, basculer, definir, definirIntervalle]);
 
+    const infosExport: InfosExport = useMemo(() => ({
+        page: page.libelle,
+        annee,
+        selections: [
+            ...Object.entries(filtres).filter(([, v]) => v.length).map(([cle, v]) => `${LIBELLES[cle] ?? cle} = ${v.join(", ")}`),
+            ...Object.entries(intervalles).map(([cle, [a, b]]) => `${LIBELLES[cle] ?? cle} entre ${a.toLocaleString("fr-FR")} et ${b.toLocaleString("fr-FR")}`),
+            ...(instances.length > 0 && !moissonnees ? ["sans les plateformes moissonnées"] : []),
+        ].join(" ; "),
+    }), [page.libelle, annee, filtres, intervalles, instances.length, moissonnees]);
+
     if (auth && !auth.isAuthLoading && !auth.estConnecte) return <Navigate to="/connexion" replace />;
 
     const derniereMaj = data ? Object.values(data.meta.imports).map((i) => i.date).sort().pop() : undefined;
@@ -125,7 +136,11 @@ export default function TableauxDeBord() {
                     {instances.length > 0 && (
                         <Tooltip title={`Plateformes des autres instances Socle : ${instances.map((i) => i.host).join(", ")}`}>
                             <FormControlLabel
-                                control={<Switch size="small" checked={moissonnees} onChange={(e) => setMoissonnees(e.target.checked)} />}
+                                control={<Switch size="small" checked={moissonnees} onChange={(e) => {
+                                    setMoissonnees(e.target.checked);
+                                    // un filtre sur une instance moissonnée viderait tous les visuels
+                                    if (!e.target.checked) definir("p.instance", []);
+                                }} />}
                                 label={<Typography variant="body2">Plateformes moissonnées</Typography>}
                             />
                         </Tooltip>
@@ -163,7 +178,11 @@ export default function TableauxDeBord() {
             {contexte && contexte.donnees.plateformes.length === 0 && (
                 <Alert severity="info">Aucune plateforme accessible avec votre compte pour cette année.</Alert>
             )}
-            {contexte && contexte.donnees.plateformes.length > 0 && <Page ctx={contexte} />}
+            {contexte && contexte.donnees.plateformes.length > 0 && (
+                <ContexteExport.Provider value={infosExport}>
+                    <Page ctx={contexte} />
+                </ContexteExport.Provider>
+            )}
         </Box>
     );
 }
