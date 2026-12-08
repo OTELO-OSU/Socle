@@ -114,6 +114,7 @@ harvester:
         trop_filtre_export: "Vous ne pouvez pas exporter plus d'un filtre à la fois. Veuillez choisir soit un tag, soit un ROR ID."
         identifiant_ror_obligatoire: "L'identifiant ROR est obligatoire."
         un_seul_filtre_export: "Un seul filtre d'export peut être fourni à la fois."
+        labo_obligatoire: "L'identifiant de laboratoire doit être un entier positif."
         harvester_indisponible: "Impossible de joindre le harvester."
         harvester_refused: "Le harvester a refusé la récupération de ses plateformes."
         harvester_invalide_list: "Le harvester a renvoyé une liste de plateformes invalide."

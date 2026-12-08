@@ -227,25 +227,25 @@ class PopulateCommand extends Command
         $sql = file_get_contents($this->kernel->getProjectDir() . '/sql/entite.sql');
         $this->em->getConnection()->executeStatement($sql);
 
+        // « Aucun OSU » garde tous les laboratoires ; les référentiels ci-dessous sont chargés dans tous les cas
         if ($choice === 'Aucun OSU') {
             $io->success('Tous les laboratoires ont été importés avec succès.');
-            return Command::SUCCESS;
-        }
+        } else {
+            $laboratoiresAConserver = $laboParOsu[$choice];
 
-        $laboratoiresAConserver = $laboParOsu[$choice];
-
-        $deletedCount = $this->em->getConnection()->executeStatement(
-            'DELETE FROM public.entite
+            $this->em->getConnection()->executeStatement(
+                'DELETE FROM public.entite
      WHERE (REPLACE(code_unite, \' \', \'\') NOT IN (?))
        AND code_unite IS NOT NULL',
-            [$laboratoiresAConserver],
-            [ArrayParameterType::STRING]
-        );
+                [$laboratoiresAConserver],
+                [ArrayParameterType::STRING]
+            );
 
-        $io->success(sprintf(
-            'Les laboratoires de l’OSU %s ont été importés.',
-            $choice,
-        ));
+            $io->success(sprintf(
+                'Les laboratoires de l’OSU %s ont été importés.',
+                $choice,
+            ));
+        }
 
         $this->em->getConnection()->executeStatement('DELETE FROM public.bap_emploi_type');
         $this->em->getConnection()->executeStatement('DELETE FROM public.emploi_type');

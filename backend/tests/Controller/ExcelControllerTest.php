@@ -61,7 +61,7 @@ class ExcelControllerTest extends WebTestCase
         $excelService
             ->expects($this->once())
             ->method('exportPlatformsByUnitRorToExcel')
-            ->with('2', null)
+            ->with(2, null)
             ->willReturn('xlsx-content');
         static::getContainer()->set(ExcelService::class, $excelService);
 
@@ -77,7 +77,7 @@ class ExcelControllerTest extends WebTestCase
         $excelService
             ->expects($this->once())
             ->method('exportPlatformsByUnitRorToExcel')
-            ->with('2', 'harvester.example.org')
+            ->with(2, 'harvester.example.org')
             ->willReturn('xlsx-content');
         static::getContainer()->set(ExcelService::class, $excelService);
 
@@ -98,5 +98,13 @@ class ExcelControllerTest extends WebTestCase
         $this->client->request('GET', '/api/export/plateformes/unite');
 
         $this->assertResponseStatusCodeSame(400);
+    }
+
+    public function testExportPlateformesParUniteRejetteUnIdentifiantNonNumerique(): void
+    {
+        foreach (['abc', '0', '-3', '2.5'] as $laboId) {
+            $this->client->request('GET', '/api/export/plateformes/unite?laboId=' . urlencode($laboId));
+            $this->assertResponseStatusCodeSame(400, "laboId=$laboId");
+        }
     }
 }
