@@ -32,7 +32,7 @@ class HarvesterCacheTest extends TestCase
         $machineRepository->expects(self::once())->method('findOneBy')
             ->with(['clientId' => 'client', 'clientSecret' => hash('sha256', 'secret')])
             ->willReturn(new UtilisateurMachine());
-        $unite = (new Entite())->setNom('Unité');
+        $unite = (new Entite())->setNom('Unité')->setAcronyme('ABC')->setCodeUnite('UMR 123');
         (new \ReflectionProperty(Entite::class, 'id'))->setValue($unite, 7);
         $entites = $this->createMock(EntityRepository::class);
         $entites->expects(self::once())->method('findBy')->with(['laboratoire' => true])->willReturn([$unite]);
@@ -43,7 +43,7 @@ class HarvesterCacheTest extends TestCase
         });
         $service = new HarvesterService($em, new MockHttpClient(), $this->createStub(Security::class), $this->createStub(PlateformeService::class), $this->createStub(TranslatorInterface::class), new ArrayAdapter());
 
-        self::assertSame([['id' => 7, 'nom' => 'Unité']], $service->getUnitesPourMachine('client', 'secret'));
+        self::assertSame([['id' => 7, 'nom' => 'Unité', 'acronyme' => 'ABC', 'codeUnite' => 'UMR 123']], $service->getUnitesPourMachine('client', 'secret'));
     }
 
     public function testUnitesPourMachineRejetteLesIdentifiantsInvalides(): void
@@ -86,7 +86,10 @@ class HarvesterCacheTest extends TestCase
                 return new MockResponse('', ['http_code' => 503]);
             }
             if ($host === 'recent.example.org') {
-                return new MockResponse(json_encode([['id' => 7, 'nom' => 'Sans plateforme']], JSON_THROW_ON_ERROR));
+                return new MockResponse(json_encode([
+                    ['id' => 7, 'nom' => 'Sans plateforme', 'acronyme' => 'SP', 'codeUnite' => 'UMR 123'],
+                    ['id' => 8, 'nom' => 'Ancien format'],
+                ], JSON_THROW_ON_ERROR));
             }
             if ($path === '/api/hmt/unites/export') {
                 return new MockResponse('', ['http_code' => 404]);
@@ -94,7 +97,7 @@ class HarvesterCacheTest extends TestCase
             if ($path === '/api/hmt/plateformes/export') {
                 return new MockResponse('[{"id":1},{"id":2}]');
             }
-            return new MockResponse(json_encode(['references' => [], 'platform' => ['dernier_historique' => [
+            return new MockResponse(json_encode(['references' => ['entite' => [7 => 'AU - Ancienne unité (UMR 456)']], 'platform' => ['dernier_historique' => [
                 'laboratoire_operateur_id' => 7, 'laboratoire_operateur_nom' => 'Ancienne unité',
             ]]], JSON_THROW_ON_ERROR));
         });
@@ -102,8 +105,9 @@ class HarvesterCacheTest extends TestCase
 
         $resultat = $service->getUnitesDistantesPourExport();
         self::assertSame([
-            ['host' => 'recent.example.org', 'id' => 7, 'nom' => 'Sans plateforme'],
-            ['host' => 'ancien.example.org', 'id' => 7, 'nom' => 'Ancienne unité'],
+            ['host' => 'recent.example.org', 'id' => 7, 'nom' => 'Sans plateforme', 'acronyme' => 'SP', 'codeUnite' => 'UMR 123'],
+            ['host' => 'recent.example.org', 'id' => 8, 'nom' => 'Ancien format', 'acronyme' => null, 'codeUnite' => null],
+            ['host' => 'ancien.example.org', 'id' => 7, 'nom' => 'AU - Ancienne unité (UMR 456)', 'acronyme' => null, 'codeUnite' => null],
         ], $resultat['unites']);
         self::assertSame(['erreur.example.org'], $resultat['instances_indisponibles']);
         self::assertSame(['ancien.example.org'], $resultat['instances_anciennes']);
