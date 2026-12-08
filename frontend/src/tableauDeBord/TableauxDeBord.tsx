@@ -1,4 +1,4 @@
-import { Alert, Box, CircularProgress, FormControl, InputLabel, MenuItem, Paper, Select, Tab, Tabs, Typography } from "@mui/material";
+import { Alert, Box, CircularProgress, FormControl, FormControlLabel, InputLabel, LinearProgress, MenuItem, Paper, Select, Switch, Tab, Tabs, Tooltip, Typography } from "@mui/material";
 import { useCallback, useContext, useMemo, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../context/authContext";
@@ -6,6 +6,7 @@ import { RangeeFiltres, Selections } from "./composants/Filtres";
 import { correspond, DIMENSIONS_ENQUETE, DIMENSIONS_EQUIPEMENT, DIMENSIONS_PERSONNEL, DIMENSIONS_PLATEFORME, type Contexte, type Filtres, type Intervalles } from "./modele";
 import { useDonneesTableauDeBord } from "./service";
 import { echelleCouleurs } from "./palette";
+import type { TdbDonnees } from "./types";
 import { domaine } from "./modele";
 import PageGenerale from "./pages/PageGenerale";
 import PageEquipements from "./pages/PageEquipements";
@@ -29,13 +30,45 @@ const LIBELLES: Record<string, string> = Object.fromEntries(
     ]),
 );
 
+/** Deux plateformes de même nom dans des instances différentes : le nom de l'instance est ajouté pour les distinguer. */
+function distinguerHomonymes(donnees: TdbDonnees): TdbDonnees {
+    const instancesParNom = new Map<string, Set<string>>();
+    for (const p of donnees.plateformes) {
+        if (!instancesParNom.has(p.nom)) instancesParNom.set(p.nom, new Set());
+        instancesParNom.get(p.nom)!.add(p.instance ?? "");
+    }
+    if (![...instancesParNom.values()].some((s) => s.size > 1)) return donnees;
+    return {
+        ...donnees,
+        plateformes: donnees.plateformes.map((p) => (instancesParNom.get(p.nom)!.size > 1 && p.instance ? { ...p, nom: `${p.nom} (${p.instance})` } : p)),
+    };
+}
+
+/** Avertit quand des instances moissonnées manquent : les totaux et les filtres sont alors incomplets. */
+function AlerteMoissonnage({ donnees }: { donnees: TdbDonnees }) {
+    const instances = donnees.meta.moissonnage?.instances ?? [];
+    const indisponibles = instances.filter((i) => i.statut === "indisponible").map((i) => i.host);
+    const anciennes = instances.filter((i) => i.statut === "ancienne").map((i) => i.host);
+    if (!indisponibles.length && !anciennes.length) return null;
+    return (
+        <Alert severity="warning">
+            Résultats incomplets : les plateformes de {[...indisponibles, ...anciennes].join(", ")} ne sont pas comptées.
+            {indisponibles.length > 0 && <> {indisponibles.length > 1 ? "Ces instances n'ont pas répondu" : "Cette instance n'a pas répondu"} (nouvel essai au prochain chargement).</>}
+            {anciennes.length > 0 && <> {anciennes.join(", ")} {anciennes.length > 1 ? "utilisent" : "utilise"} une version de Socle sans tableaux de bord partagés : à mettre à jour.</>}
+        </Alert>
+    );
+}
+
 export default function TableauxDeBord() {
     const auth = useContext(AuthContext);
     const [params, setParams] = useSearchParams();
     const [annee, setAnnee] = useState<number | null>(null);
     const [filtres, setFiltres] = useState<Filtres>({});
     const [intervalles, setIntervalles] = useState<Intervalles>({});
-    const { data, isLoading, isError } = useDonneesTableauDeBord(annee);
+    const [moissonnees, setMoissonnees] = useState(true);
+    const { data: brutes, isLoading, isError, isFetching } = useDonneesTableauDeBord(annee, moissonnees);
+    const data = useMemo(() => (brutes ? distinguerHomonymes(brutes) : undefined), [brutes]);
+    const instances = data?.meta.moissonnage?.instances ?? [];
 
     const page = PAGES.find((p) => p.cle === params.get("page")) ?? PAGES[0];
 
@@ -89,6 +122,14 @@ export default function TableauxDeBord() {
                             Données complémentaires importées le {new Date(derniereMaj).toLocaleDateString("fr-FR")}
                         </Typography>
                     )}
+                    {instances.length > 0 && (
+                        <Tooltip title={`Plateformes des autres instances Socle : ${instances.map((i) => i.host).join(", ")}`}>
+                            <FormControlLabel
+                                control={<Switch size="small" checked={moissonnees} onChange={(e) => setMoissonnees(e.target.checked)} />}
+                                label={<Typography variant="body2">Plateformes moissonnées</Typography>}
+                            />
+                        </Tooltip>
+                    )}
                     <FormControl size="small" sx={{ minWidth: 160 }}>
                         <InputLabel id="tdb-annee">Année de saisie</InputLabel>
                         <Select labelId="tdb-annee" label="Année de saisie" value={annee ?? ""} onChange={(e) => { const v = String(e.target.value); setAnnee(v === "" ? null : Number(v)); }}>
@@ -110,7 +151,14 @@ export default function TableauxDeBord() {
                 {PAGES.map((p) => <Tab key={p.cle} value={p.cle} label={p.libelle} sx={{ textTransform: "none" }} />)}
             </Tabs>
 
-            {isLoading && <Box sx={{ display: "flex", justifyContent: "center", p: 6 }}><CircularProgress /></Box>}
+            {isFetching && !isLoading && <LinearProgress aria-label="Actualisation des données" />}
+            {data && <AlerteMoissonnage donnees={data} />}
+            {isLoading && (
+                <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, p: 6 }}>
+                    <CircularProgress />
+                    {moissonnees && <Typography variant="caption" color="text.secondary">Interrogation des instances moissonnées…</Typography>}
+                </Box>
+            )}
             {isError && <Alert severity="error">Impossible de charger les données des tableaux de bord.</Alert>}
             {contexte && contexte.donnees.plateformes.length === 0 && (
                 <Alert severity="info">Aucune plateforme accessible avec votre compte pour cette année.</Alert>

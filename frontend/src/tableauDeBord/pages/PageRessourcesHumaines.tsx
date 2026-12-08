@@ -85,6 +85,9 @@ export default function PageRessourcesHumaines({ ctx }: { ctx: Contexte }) {
                 {sensibles && <Carte valeur={ageMoyen !== null ? formatNombre(ageMoyen, 1) : "—"} libelle="Âge moyen" />}
             </Rangee>
             {!avecAge && sensibles && <Alert severity="info">{messageSensible}</Alert>}
+            {sensibles && (avecAge || avecGenre) && ctx.plateformes.some((p) => p.instance !== null) && (
+                <Alert severity="info">Genre et âge : personnels des plateformes de cette instance uniquement (ces données ne sont pas partagées entre instances).</Alert>
+            )}
             <Panneau
                 titre={`${unite === "etp" ? "ETP" : "Personnes"} par corps`}
                 sousTitre="Cliquez sur une barre pour filtrer le corps"

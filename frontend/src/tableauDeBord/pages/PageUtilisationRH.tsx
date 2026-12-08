@@ -9,6 +9,7 @@ import { AUTRES, NON_RENSEIGNE } from "../palette";
 import { AucuneEnquete } from "./communEnquete";
 import { couleurTypes, libellePlateforme, ordonnerTypes } from "../enquete";
 import { couleurLegendeRH, LEGENDES_RH, personnelsFiltres, valeurLegendeRH, type LegendeRH } from "../rh";
+import type { Cle } from "../types";
 
 export default function PageUtilisationRH({ ctx }: { ctx: Contexte }) {
     const { donnees, filtres } = ctx;
@@ -36,7 +37,7 @@ export default function PageUtilisationRH({ ctx }: { ctx: Contexte }) {
         [donnees, legende]);
     const couleurLegende = useMemo(() => couleurLegendeRH(legende, domaineLegende, ctx), [legende, domaineLegende, ctx]);
     const personnel = useMemo(() => {
-        const nom = (id: number) => ctx.plateformesParId.get(id)?.nom ?? NON_RENSEIGNE;
+        const nom = (id: Cle) => ctx.plateformesParId.get(id)?.nom ?? NON_RENSEIGNE;
         const totaux = compterDistinct(personnels, (r) => [nom(r.plateformeId)], (r) => r.personne);
         const categories = [...totaux.entries()].sort((a, b) => b[1] - a[1]).map(([p]) => p);
         const groupes = [...new Set(personnels.map((r) => regrouper(valeurLegendeRH(r, legende, ctx), domaineLegende)))];

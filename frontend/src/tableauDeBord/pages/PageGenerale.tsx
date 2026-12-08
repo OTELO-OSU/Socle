@@ -3,7 +3,7 @@ import { Carte, Panneau, TableDonnees } from "../composants/Panneaux";
 import { Secteurs } from "../composants/Graphiques";
 import { vueParts } from "../composants/vues";
 import { Grille, Rangee } from "../composants/Grille";
-import { agreger, formatEuros, formatNombre, LIBELLES_UTILISATION, somme, type Contexte } from "../modele";
+import { agreger, formatEuros, formatNombre, libelleInstance, LIBELLES_UTILISATION, somme, type Contexte } from "../modele";
 import { echelleCouleurs } from "../palette";
 import type { TdbPlateforme } from "../types";
 
@@ -24,12 +24,14 @@ export default function PageGenerale({ ctx }: { ctx: Contexte }) {
         const couleurs = echelleCouleurs(cles.map((c) => LIBELLES_UTILISATION[c]));
         return cles.map((c) => ({ libelle: LIBELLES_UTILISATION[c], valeur: somme(plateformes, (p) => p.utilisation[c]), couleur: couleurs(LIBELLES_UTILISATION[c]) }));
     }, [plateformes]);
+    const avecMoissonnees = ctx.donnees.plateformes.some((p) => p.instance !== null);
     const nbRenseignees = plateformes.filter((p) => Object.values(p.utilisation).some((v) => v !== null)).length;
 
     const lignesTable = useMemo(() => plateformes.map((p) => {
         const eq = equipements.filter((e) => e.plateformeId === p.id);
         const pers = personnels.filter((r) => r.plateformeId === p.id);
         return {
+            instance: libelleInstance(p),
             unite: p.unite,
             nom: p.nom,
             reseau: p.reseaux.join(", ") || null,
@@ -60,6 +62,7 @@ export default function PageGenerale({ ctx }: { ctx: Contexte }) {
             </Grille>
             <Panneau titre="Plateformes" sousTitre="Équipements, coût et ETP de l'année sélectionnée">
                     <TableDonnees hauteur={260} lignes={lignesTable} colonnes={[
+                        ...(avecMoissonnees ? [{ cle: "instance", libelle: "Instance", valeur: (l: (typeof lignesTable)[number]) => l.instance }] : []),
                         { cle: "unite", libelle: "UMR / UAR", valeur: (l) => l.unite },
                         { cle: "nom", libelle: "Plateforme", valeur: (l) => l.nom },
                         { cle: "equipements", libelle: "Équip.", valeur: (l) => l.equipements, numerique: true },

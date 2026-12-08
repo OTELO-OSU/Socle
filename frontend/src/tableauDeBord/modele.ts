@@ -1,5 +1,5 @@
 import { AUTRES, NON_RENSEIGNE } from "./palette";
-import type { TdbDonnees, TdbEnquete, TdbEquipement, TdbPersonnel, TdbPlateforme } from "./types";
+import type { Cle, TdbDonnees, TdbEnquete, TdbEquipement, TdbPersonnel, TdbPlateforme } from "./types";
 
 /** Valeurs retenues par filtre (clé = « entité.dimension »). Un filtre vide = pas de filtre. */
 export type Filtres = Record<string, string[]>;
@@ -38,8 +38,13 @@ export const LIBELLES_UTILISATION: Record<string, string> = {
     prestation: "Prestation",
 };
 
+/** Libellé de l'instance Socle d'une plateforme (filtre « Instance »). */
+export const INSTANCE_LOCALE = "Cette instance";
+export const libelleInstance = (p: TdbPlateforme): string => p.instance ?? INSTANCE_LOCALE;
+
 /** Dimensions portées par la plateforme : elles filtrent toutes les pages. */
 export const DIMENSIONS_PLATEFORME: Dimension<TdbPlateforme>[] = [
+    { cle: "p.instance", libelle: "Instance Socle", valeurs: (p) => [libelleInstance(p)] },
     { cle: "p.unite", libelle: "UMR / UAR", valeurs: (p) => [p.unite] },
     { cle: "p.plateforme", libelle: "Plateforme / plateau / pôle", valeurs: (p) => [p.nom] },
     { cle: "p.reseau", libelle: "Réseau", valeurs: (p) => liste(p.reseaux) },
@@ -136,10 +141,10 @@ export function regrouper(valeur: string, domaineOrdonne: string[], max = 8): st
 
 export type Contexte = {
     donnees: TdbDonnees;
-    plateformesParId: Map<number, TdbPlateforme>;
+    plateformesParId: Map<Cle, TdbPlateforme>;
     /** Plateformes retenues par les filtres globaux */
     plateformes: TdbPlateforme[];
-    idsPlateformes: Set<number>;
+    idsPlateformes: Set<Cle>;
     filtres: Filtres;
     intervalles: Intervalles;
     /** Couleur stable de chaque UMR / laboratoire, partagée par toutes les pages. */
