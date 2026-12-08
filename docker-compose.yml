@@ -4,6 +4,7 @@ services:
     environment:
       - API_URL=${API_URL}
       - FRONT_URL=${FRONT_HOST}
+      - FEDE_ACTIVE=${FEDE_ACTIVE:-false}
     ports:
       - ${NGINX_PORT}:80
     volumes:
@@ -19,6 +20,7 @@ services:
       APP_ENV: ${APP_ENV}
       APP_SECRET: ${APP_SECRET}
       FRONT_HOST: ${FRONT_HOST}
+      FEDE_ACTIVE: ${FEDE_ACTIVE:-false}
       DATABASE_URL: ${DATABASE_URL}
       MAILER_DSN: ${MAILER_DSN}
       NOREPLY_EMAIL: ${NOREPLY_EMAIL}

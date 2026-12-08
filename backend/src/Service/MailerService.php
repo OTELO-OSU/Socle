@@ -97,20 +97,20 @@ class MailerService
     HTML;
     }
 
-    function sendEmailToUser($user_mail, $sujet, $bodyMessage, $bodyLink = null, $footerMessage = "Ce mail a été envoyé automatiquement, merci de ne pas y répondre.")
+    function sendEmailToUser(string|array $user_mail, $sujet, $bodyMessage, $bodyLink = null, $footerMessage = "Ce mail a été envoyé automatiquement, merci de ne pas y répondre.")
     {
 
         try {
             $email = (new Email())
                 ->from($this->params->get('noreply'))
-                ->to($user_mail)
+                ->to(...(array) $user_mail)
                 ->subject($sujet)
                 ->html($this->generateMailBody($bodyMessage, $bodyLink, $footerMessage))
                 ->text($bodyMessage);
 
             $this->mailer->send($email);
         } catch (\Exception $e) {
-            $this->logger->error("Erreur lors de l'envoi de l'email à $user_mail : " . $e->getMessage());
+            $this->logger->error("Erreur lors de l'envoi de l'email à " . implode(", ", (array) $user_mail) . " : " . $e->getMessage());
         }
     }
 }

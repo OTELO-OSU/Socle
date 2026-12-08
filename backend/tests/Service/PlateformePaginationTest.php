@@ -20,13 +20,14 @@ use Doctrine\ORM\EntityRepository;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 class PlateformePaginationTest extends TestCase
 {
-    private function service(array $distantes, ?Plateforme $locale = null, array $instancesIndisponibles = [], ?QueryBuilder $query = null): PlateformeService
+    private function service(array $distantes, ?Plateforme $locale = null, array $instancesIndisponibles = [], ?QueryBuilder $query = null, ?TagService $tagService = null, bool $debug = false): PlateformeService
     {
         $result = $this->createStub(Result::class);
         $result->method('fetchAllAssociative')->willReturn($locale ? [['plateforme_id' => 42]] : []);
@@ -55,9 +56,11 @@ class PlateformePaginationTest extends TestCase
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn(new Utilisateur());
         $security->method('isGranted')->willReturn(true);
-        $tags = $this->createStub(TagService::class);
-        $tags->method('getTags')->willReturn([['id' => 1, 'nom' => 'Tag 1'], ['id' => 2, 'nom' => 'Tag 2']]);
-        $tags->method('getUtilisateurTags')->willReturn([]);
+        if ($tagService === null) {
+            $tagService = $this->createStub(TagService::class);
+            $tagService->method('getTags')->willReturn([['id' => 1, 'nom' => 'Tag 1'], ['id' => 2, 'nom' => 'Tag 2']]);
+            $tagService->method('getUtilisateurTags')->willReturn([]);
+        }
         $unites = $this->createStub(UniteService::class);
         $unites->method('getUtilisateurUnites')->willReturn([]);
         $harvester = $this->createStub(HarvesterService::class);
@@ -72,7 +75,25 @@ class PlateformePaginationTest extends TestCase
         ]);
         $pseudoIdMapping = $this->createStub(PlateformePseudoIdMappingService::class);
 
-        return new PlateformeService($em, $tags, $security, $this->createStub(TranslatorInterface::class), $unites, $this->createStub(HttpClientInterface::class), $harvester, $pseudoIdMapping, new ArrayAdapter(), $this->createStub(NormalizerInterface::class));
+        return new PlateformeService($em, $tagService, $security, $this->createStub(TranslatorInterface::class), $unites, $this->createStub(HttpClientInterface::class), $harvester, $pseudoIdMapping, new ArrayAdapter(), $this->createStub(NormalizerInterface::class), $debug);
+    }
+
+    public function testIndisponibiliteDesTagsEstDistingueeDUneListeVide(): void
+    {
+        $tagsIndisponibles = $this->createStub(TagService::class);
+        $tagsIndisponibles->method('getTags')->willThrowException(new ServiceUnavailableHttpException());
+        $tagsVides = $this->createStub(TagService::class);
+        $tagsVides->method('getTags')->willReturn([]);
+
+        foreach ([$tagsIndisponibles, $tagsVides] as $tags) {
+            $service = $this->service([], tagService: $tags);
+            foreach (['getPlateformeParPage', 'getLocalPlateformeParPage'] as $methode) {
+                $resultat = $service->$methode(1, null, null);
+                self::assertSame($tags === $tagsVides, $resultat['tags_disponibles']);
+                self::assertSame([], $resultat['filtres']);
+                self::assertSame([], $resultat['plateformes']);
+            }
+        }
     }
 
     public function testUnitesExportablesIndependantesDesPlateformesVisibles(): void
@@ -81,6 +102,13 @@ class PlateformePaginationTest extends TestCase
 
         self::assertSame([], $resultat['plateformes']);
         self::assertSame([['host' => 'distant', 'id' => 7, 'nom' => 'Unité distante']], $resultat['unites_distantes_export']);
+    }
+
+    public function testChronometrageNeModifiePasLeResultat(): void
+    {
+        $resultat = $this->service([], debug: true)->getPlateformeParPage(1, null, null);
+
+        self::assertSame($this->service([])->getPlateformeParPage(1, null, null), $resultat);
     }
 
     public function testPaginationTrieLesDeuxSourcesAvantDecoupage(): void

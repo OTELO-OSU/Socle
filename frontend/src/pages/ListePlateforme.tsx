@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { fetchPlateformeListeParPage, type PlateformeLight } from "../services/plateformeService";
 import { Alert, Autocomplete, Box, Button, Card, CardActions, CardContent, Checkbox, Container, Divider, FormControlLabel, FormGroup, LinearProgress, Link, List, MenuItem, Pagination, Paper, Stack, TextField, Typography } from "@mui/material";
 import { Link as LinkRouter } from "react-router-dom";
@@ -155,14 +155,17 @@ function PlateformeCard({ plateforme, harvester, host }: { plateforme: Plateform
 
 export function ListePlateforme() {
     const [plateformes, setPlateformes] = useState<PlateformeLight[]>([]);
-    const [tagsExport, setTagsExport] = useState<SelectOption[]>([]);
-    const [uniteExport, setUniteExport] = useState<UniteExportOption[]>([]);
+    const [tagsExportIds, setTagsExportIds] = useState<number[]>([]);
+    const [unitesExportIds, setUnitesExportIds] = useState<number[]>([]);
+    const [unitesDistantesExport, setUnitesDistantesExport] = useState<UniteExportOption[]>([]);
     const [recherche, setRecherche] = useState('');
     const [critereTri, setCritereTri] = useState<'habituel' | 'validation' | 'modification'>('habituel');
     const [ordreTri, setOrdreTri] = useState<'asc' | 'desc'>('desc');
     const tri = critereTri === 'habituel' ? critereTri : `${critereTri}_${ordreTri}`;
     const [tagsSelectionnes, setTagsSelectionnes] = useState<number[]>([]);
     const [tagsDispo, setTagsDispo] = useState<{ id: number; nom: string, nombre_plateformes: number }[]>([]);
+    const [tagsDisponibles, setTagsDisponibles] = useState<boolean | null>(null);
+    const largeurCompteur = Math.max(1, ...tagsDispo.map(tag => String(tag.nombre_plateformes).length));
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [isLoading, setIsLoading] = useState(false);
@@ -195,13 +198,24 @@ export function ListePlateforme() {
     const authContext = useContext(AuthContext);
     const dictionnaireContext = useContext(DictionnaireContext);
 
+    const tagsExport = useMemo(() => tagsExportIds.includes(-1)
+        ? dictionnaireContext.tagsOptions
+        : dictionnaireContext.tagsOptions.filter(tag => tagsExportIds.includes(Number(tag.value))),
+    [dictionnaireContext.tagsOptions, tagsExportIds]);
+    const uniteExport = useMemo<UniteExportOption[]>(() => {
+        const unitesLocales = unitesExportIds.includes(-1)
+            ? dictionnaireContext.uniteOptions
+            : dictionnaireContext.uniteOptions.filter(unite => unitesExportIds.includes(Number(unite.value)));
+        return [...unitesLocales, ...unitesDistantesExport];
+    }, [dictionnaireContext.uniteOptions, unitesExportIds, unitesDistantesExport]);
+
     useEffect(() => {
         let actif = true;
         const fetchPlateformes = async () => {
             setIsLoading(true);
             setErreurChargement(null);
             try {
-                const { plateformes, pages_total, tags_export, unites_export, unites_distantes_export, instances_unites_indisponibles, instances_unites_anciennes, filtres, instances_indisponibles } = await fetchPlateformeListeParPage(page, recherche, tagsSelectionnes.length ? tagsSelectionnes : null, tri);
+                const { plateformes, pages_total, tags_export, unites_export, unites_distantes_export, instances_unites_indisponibles, instances_unites_anciennes, filtres, instances_indisponibles, tags_disponibles } = await fetchPlateformeListeParPage(page, recherche, tagsSelectionnes.length ? tagsSelectionnes : null, tri);
                 if (!actif) return;
                 const pagesDisponibles = Math.max(1, pages_total);
                 if (page > pagesDisponibles) {
@@ -210,22 +224,18 @@ export function ListePlateforme() {
                 }
                 setPlateformes(plateformes);
                 setTagsDispo(filtres);
+                setTagsDisponibles(tags_disponibles);
                 setTotalPages(pagesDisponibles);
                 setInstancesIndisponibles(instances_indisponibles);
                 setInstancesUnitesIndisponibles(instances_unites_indisponibles ?? []);
                 setInstancesUnitesAnciennes(instances_unites_anciennes ?? []);
-                setTagsExport(tags_export.includes(-1)
-                    ? dictionnaireContext.tagsOptions
-                    : dictionnaireContext.tagsOptions.filter(tag => tags_export.includes(Number(tag.value))));
-                const unitesLocales = unites_export.includes(-1)
-                    ? dictionnaireContext.uniteOptions
-                    : dictionnaireContext.uniteOptions.filter(unite => unites_export.includes(Number(unite.value)));
-                const unitesDistantes = (unites_distantes_export ?? []).map(unite => ({
+                setTagsExportIds(tags_export);
+                setUnitesExportIds(unites_export);
+                setUnitesDistantesExport((unites_distantes_export ?? []).map(unite => ({
                     value: unite.id,
                     label: `${unite.nom} (${unite.host})`,
                     host: unite.host,
-                }));
-                setUniteExport([...unitesLocales, ...unitesDistantes]);
+                })));
             } catch (error) {
                 if (!actif) return;
                 console.error("Erreur lors du chargement des plateformes :", error);
@@ -236,7 +246,7 @@ export function ListePlateforme() {
         };
         fetchPlateformes();
         return () => { actif = false; };
-    }, [page, recherche, tagsSelectionnes, tri, dictionnaireContext.tagsOptions, dictionnaireContext.uniteOptions]);
+    }, [page, recherche, tagsSelectionnes, tri]);
 
     return (
         <Container sx={{ py: 4 }}>
@@ -302,10 +312,10 @@ export function ListePlateforme() {
                 </Alert>
             )}
             <Box sx={{ display: "flex", flexDirection: { xs: "column", md: "row" }, gap: 3, alignItems: "flex-start" }}>
-                <Paper component="aside" variant="outlined" sx={{ p: 2, width: { xs: "100%", md: 240 }, flexShrink: 0, boxSizing: "border-box" }}>
+                <Paper component="aside" variant="outlined" sx={{ p: 2, width: { xs: "100%", md: 320 }, flexShrink: 0, boxSizing: "border-box" }}>
                     <Typography component="h2" variant="h6">Filtrer par tag</Typography>
                     <Typography variant="body2" color="text.secondary">Au moins un des tags sélectionnés</Typography>
-                    <FormGroup>
+                    <FormGroup sx={{ gap: 1 }}>
                         {tagsDispo.map(tag => (
                             <FormControlLabel
                                 key={tag.id}
@@ -316,15 +326,16 @@ export function ListePlateforme() {
                                         setPage(1);
                                     }}
                                 />}
-                                label={<Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, width: "100%" }}>
-                                    <Box component="span" sx={{ bgcolor: "primary.main", color: "primary.contrastText", px: 1, py: 0.5, borderRadius: 1 }}>{tag.nom}</Box>
-                                    <span>{tag.nombre_plateformes}</span>
+                                label={<Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, width: "100%", minWidth: 0 }}>
+                                    <Box component="span" title={tag.nom} sx={{ bgcolor: "primary.main", color: "primary.contrastText", px: 1, py: 0.5, borderRadius: 1, fontSize: "0.875rem", flex: 1, minWidth: 0, overflow: "hidden", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2 }}>{tag.nom}</Box>
+                                    <Box component="span" sx={{ width: `${largeurCompteur}ch`, flexShrink: 0, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{tag.nombre_plateformes}</Box>
                                 </Box>}
                                 sx={{ mr: 0, ".MuiFormControlLabel-label": { flex: 1, minWidth: 0 } }}
                             />
                         ))}
                     </FormGroup>
-                    {dictionnaireContext.tags.length === 0 && <Typography variant="body2">Aucun tag disponible.</Typography>}
+                    {tagsDisponibles === false && <Alert severity="warning">Impossible de charger les filtres : le service de tags est indisponible.</Alert>}
+                    {tagsDisponibles === true && tagsDispo.length === 0 && <Typography variant="body2">Aucun tag disponible.</Typography>}
                     {tagsSelectionnes.length > 0 && (
                         <Button onClick={() => { setTagsSelectionnes([]); setPage(1); }}>
                             Effacer les filtres
@@ -332,19 +343,20 @@ export function ListePlateforme() {
                     )}
                 </Paper>
                 <Box sx={{ flex: 1, minWidth: 0, width: "100%" }}>
-                    <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} spacing={2} sx={{ my: 2, alignItems: "center" }}>
+                    <Stack direction="row" divider={<Divider orientation="vertical" flexItem />} spacing={2} sx={{ my: 2, alignItems: "center", flexWrap: "nowrap" }}>
                         <TextField
                             type="text"
                             placeholder="Rechercher une plateforme..."
                             helperText="Recherchez aussi par responsable scientifique ou technique."
                             value={recherche}
                             onChange={(e) => { setRecherche(e.target.value); setPage(1); }}
-                            sx={{ width: '55%' }}
+                            sx={{ flex: 1, minWidth: 0 }}
                         />
                         <Pagination
                             count={totalPages}
                             page={page}
                             onChange={(_, newPage) => setPage(newPage)}
+                            sx={{ flexShrink: 0 }}
                         />
                     </Stack>
                     <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 1, alignItems: { sm: "center" } }}>

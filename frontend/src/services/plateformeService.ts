@@ -6,6 +6,7 @@ export type RetourFetchPlateformeParPage = {
     pages_total: number;
     total: number;
     instances_indisponibles: string[];
+    tags_disponibles: boolean;
     tags_export: number[];
     unites_export: number[];
     unites_distantes_export?: { host: string; id: number; nom: string }[];

@@ -35,6 +35,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\String\UnicodeString;
@@ -61,6 +62,8 @@ class PlateformeService
         private readonly PlateformePseudoIdMappingService $pseudoIdMappingService,
         private readonly CacheInterface $cache,
         private readonly NormalizerInterface $normalizer,
+        #[Autowire('%kernel.debug%')]
+        private readonly bool $debug = false,
     ) {}
 
     function getAnneeDeSaisieEnCours(): int
@@ -500,6 +503,15 @@ class PlateformeService
 
     function getPlateformeParPage(int $page, ?string $search, ?array $tags, string $tri = 'habituel'): array
     {
+        $mesures = [];
+        $debutEtape = $this->debug ? hrtime(true) : null;
+        $mesurerEtape = static function (string $nom) use (&$mesures, &$debutEtape): void {
+            if ($debutEtape === null) return;
+            $maintenant = hrtime(true);
+            $mesures[$nom] = round(($maintenant - $debutEtape) / 1e6, 2);
+            $debutEtape = $maintenant;
+        };
+
         if ($this->security->getUser() === null) {
             throw new UnauthorizedHttpException('Bearer', $this->translator->trans('auth.exception.authentification_requise'));
         }
@@ -558,6 +570,7 @@ class PlateformeService
 
         $idRows = $idsQb->executeQuery()->fetchAllAssociative();
         $plateformeIds = array_map(static fn(array $row): int => (int) $row['plateforme_id'], $idRows);
+        $mesurerEtape('ids');
 
         // 2) Charger les entités candidates puis appliquer le voter LIRE.
         $plateformesAutorisees = [];
@@ -576,9 +589,11 @@ class PlateformeService
                 fn(Plateforme $plateforme): bool => $this->security->isGranted(PlateformeVoter::LIRE, $plateforme)
             ));
         }
+        $mesurerEtape('autorisations');
 
         $moissonnage = $this->harvesterService->getPlateformesMoissonnees();
         $plateformesMoissonnees = $moissonnage['plateformes'];
+        $mesurerEtape('moissonnage');
 
         // Apply pseudo_id overrides to remote platforms
         $plateformesMoissonnees = array_map(
@@ -657,25 +672,43 @@ class PlateformeService
         // Paginer après application des autorisations et fusion des deux sources.
         $total = count($plateformesAutorisees);
         $plateformes = array_slice($plateformesAutorisees, $offset, self::PLATEFORME_PAR_PAGE);
+        $mesurerEtape('tri_et_pagination');
 
+        $detailPage = ['pourcentage_ms' => 0, 'lecture_seule_ms' => 0, 'acces_utilisateurs_ms' => 0];
         foreach ($plateformes as $plateforme) {
             if (is_array($plateforme)) continue;
+            $debutDetail = $this->debug ? hrtime(true) : null;
             $plateforme->setPourcentageRemplissage($this->getPlateformePourcentage($plateforme->getLastHistorique()));
+            if ($debutDetail !== null) {
+                $maintenant = hrtime(true);
+                $detailPage['pourcentage_ms'] += ($maintenant - $debutDetail) / 1e6;
+                $debutDetail = $maintenant;
+            }
             if ($this->security->isGranted(PlateformeVoter::READONLY, $plateforme)) {
                 $plateforme->setReadonly(true);
             } else {
                 $plateforme->setReadonly(false);
             }
+            if ($debutDetail !== null) {
+                $maintenant = hrtime(true);
+                $detailPage['lecture_seule_ms'] += ($maintenant - $debutDetail) / 1e6;
+                $debutDetail = $maintenant;
+            }
 
             $ayantAcces = $this->em->getRepository(Utilisateur::class)->findUserAyantAccesPlateforme($plateforme);
             $plateforme->setAyantAcces($ayantAcces);
+            if ($debutDetail !== null) {
+                $detailPage['acces_utilisateurs_ms'] += (hrtime(true) - $debutDetail) / 1e6;
+            }
         }
+        $mesurerEtape('preparation_page');
 
-        $tags = $this->tagService->getTags();
+        $tags = $this->getTagsCentrauxOuNull();
+        $mesurerEtape('tags_centraux');
 
         // Compter combien de plateformes sont associées à chaque tag pour l'utilisateur courant.
         $tagsExport = [];
-        foreach ($tags as $tag) {
+        foreach ($tags ?? [] as $tag) {
             $plateformesAvecTag = $this->getPlateformeAuxTags([$tag['id']]);
             $plateformesVisibles = array_filter(
                 $plateformesAvecTag,
@@ -698,10 +731,21 @@ class PlateformeService
                 'nombre_plateformes' => count($plateformesVisibles) + $nombreMoissonnees,
             ];
         }
+        $mesurerEtape('filtres');
 
         $unitesDistantes = $this->security->isGranted(PlateformeVoter::EXPORTER_ABSOLUMENT_TOUT, Plateforme::class)
             ? $this->harvesterService->getUnitesDistantesPourExport()
             : ['unites' => [], 'instances_indisponibles' => [], 'instances_anciennes' => []];
+        $mesurerEtape('unites_distantes');
+        $tagsUtilisateur = $this->tagService->getUtilisateurTags($this->security->getUser());
+        $mesurerEtape('tags_utilisateur');
+        $unitesUtilisateur = $this->uniteService->getUtilisateurUnites($this->security->getUser());
+        $mesurerEtape('unites_utilisateur');
+
+        if ($this->debug) {
+            $mesures['detail_preparation_page_ms'] = array_map(static fn(float $duree): float => round($duree, 2), $detailPage);
+            error_log('[Timer plateforme service ms] ' . json_encode($mesures, JSON_THROW_ON_ERROR));
+        }
 
         return [
             'plateformes' => $plateformes,
@@ -709,11 +753,12 @@ class PlateformeService
             'pages_total' => ceil($total / self::PLATEFORME_PAR_PAGE),
             'total' => $total,
             'instances_indisponibles' => $moissonnage['instances_indisponibles'],
-            'tags_export' => $this->tagService->getUtilisateurTags($this->security->getUser()),
-            'unites_export' => $this->uniteService->getUtilisateurUnites($this->security->getUser()),
+            'tags_export' => $tagsUtilisateur,
+            'unites_export' => $unitesUtilisateur,
             'unites_distantes_export' => $unitesDistantes['unites'],
             'instances_unites_indisponibles' => $unitesDistantes['instances_indisponibles'],
             'instances_unites_anciennes' => $unitesDistantes['instances_anciennes'],
+            'tags_disponibles' => $tags !== null,
             'filtres' => $tagsExport
         ];
     }
@@ -1808,11 +1853,11 @@ class PlateformeService
             $plateforme->setAyantAcces($ayantAcces);
         }
 
-        $tags = $this->tagService->getTags();
+        $tags = $this->getTagsCentrauxOuNull();
 
         // Compter combien de plateformes sont associées à chaque tag pour l'utilisateur courant
         $tagsExport = [];
-        foreach ($tags as $tag) {
+        foreach ($tags ?? [] as $tag) {
             $plateformesAvecTag = $this->getPlateformeAuxTags([$tag['id']]);
             $plateformesVisibles = array_filter(
                 $plateformesAvecTag,
@@ -1839,7 +1884,18 @@ class PlateformeService
             'instances_indisponibles' => [],
             'tags_export' => $this->tagService->getUtilisateurTags($this->security->getUser()),
             'unites_export' => $this->uniteService->getUtilisateurUnites($this->security->getUser()),
+            'tags_disponibles' => $tags !== null,
             'filtres' => $tagsExport
         ];
+    }
+
+    /** Sans le service central, la liste reste utilisable mais sans filtres par tag. */
+    private function getTagsCentrauxOuNull(): ?array
+    {
+        try {
+            return $this->tagService->getTags();
+        } catch (ServiceUnavailableHttpException) {
+            return null;
+        }
     }
 }

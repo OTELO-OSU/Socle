@@ -64,6 +64,10 @@ class ExcelService
     /** Écrit la valeur en forçant le type texte si elle pourrait être interprétée comme une formule */
     private function setSafeCellValue(Worksheet $sheet, string $coordinate, mixed $value): void
     {
+        if ($value === null || $value === '') {
+            return;
+        }
+
         if (\is_string($value) && !is_numeric($value) && preg_match('/^\s*[=+\-@]/', $value)) {
             $sheet->setCellValueExplicit($coordinate, $value, DataType::TYPE_STRING);
             return;
@@ -197,6 +201,14 @@ class ExcelService
                 $platforms[] = $exportData;
             }
         }
+
+        usort($platforms, static function (array $a, array $b): int {
+            $pseudoA = $a['platform']['pseudoId'] ?? '';
+            $pseudoB = $b['platform']['pseudoId'] ?? '';
+
+            return (($pseudoA === '') <=> ($pseudoB === ''))
+                ?: strcmp(mb_strtolower($pseudoA), mb_strtolower($pseudoB));
+        });
 
         return $this->exportPlatformeArrayEnExcel($platforms);
     }
@@ -1094,7 +1106,7 @@ class ExcelService
 
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet1Array[0]) + 1);
 
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet1Array); $row++) {
                 $this->setSafeCellValue($sheet1, $col . $row, $sheet1Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1104,7 +1116,7 @@ class ExcelService
         $sheet2->setTitle('Tags');
         $sheet2->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet2Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet2Array); $row++) {
                 $this->setSafeCellValue($sheet2, $col . $row, $sheet2Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1115,7 +1127,7 @@ class ExcelService
         $sheet3->setTitle('Appartenance');
         $sheet3->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet3Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet3Array); $row++) {
                 $this->setSafeCellValue($sheet3, $col . $row, $sheet3Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1126,7 +1138,7 @@ class ExcelService
         $sheet4->setTitle('Tutelles');
         $sheet4->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet4Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet4Array); $row++) {
                 $this->setSafeCellValue($sheet4, $col . $row, $sheet4Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1136,7 +1148,7 @@ class ExcelService
         $sheet5->setTitle('Personnels_de_la_Plateforme');
         $sheet5->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet5Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet5Array); $row++) {
                 $this->setSafeCellValue($sheet5, $col . $row, $sheet5Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1146,7 +1158,7 @@ class ExcelService
         $sheet6->setTitle('Personnels_Futurs');
         $sheet6->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet6Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet6Array); $row++) {
                 $this->setSafeCellValue($sheet6, $col . $row, $sheet6Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1156,7 +1168,7 @@ class ExcelService
         $sheet7->setTitle('Equipements');
         $sheet7->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet7Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet7Array); $row++) {
                 $this->setSafeCellValue($sheet7, $col . $row, $sheet7Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1166,7 +1178,7 @@ class ExcelService
         $sheet8->getStyle('1')->getFont()->setBold(true);
         $sheet8->setTitle('Equipements_Contributeurs');
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet8Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet8Array); $row++) {
                 $this->setSafeCellValue($sheet8, $col . $row, $sheet8Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1176,7 +1188,7 @@ class ExcelService
         $sheet8BisBis->getStyle('1')->getFont()->setBold(true);
         $sheet8BisBis->setTitle('Equipements_Maintenance');
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet8BisBisArray[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet8BisBisArray); $row++) {
                 $this->setSafeCellValue($sheet8BisBis, $col . $row, $sheet8BisBisArray[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1186,7 +1198,7 @@ class ExcelService
         $sheet8Bis->getStyle('1')->getFont()->setBold(true);
         $sheet8Bis->setTitle('Equipements_Contrats_Mutualisés');
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet8BisArray[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet8BisArray); $row++) {
                 $this->setSafeCellValue($sheet8Bis, $col . $row, $sheet8BisArray[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1196,7 +1208,7 @@ class ExcelService
         $sheet9->setTitle('Prospectives_Equipements');
         $sheet9->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet9Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet9Array); $row++) {
                 $this->setSafeCellValue($sheet9, $col . $row, $sheet9Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1206,7 +1218,7 @@ class ExcelService
         $sheet10->setTitle('Prospectives_Eq_Contributeurs');
         $sheet10->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet10Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet10Array); $row++) {
                 $this->setSafeCellValue($sheet10, $col . $row, $sheet10Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1216,7 +1228,7 @@ class ExcelService
         $sheet12->setTitle('Locaux');
         $sheet12->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet12Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet12Array); $row++) {
                 $this->setSafeCellValue($sheet12, $col . $row, $sheet12Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1226,7 +1238,7 @@ class ExcelService
         $sheet13->setTitle('Origine_ressources');
         $sheet13->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet13Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet13Array); $row++) {
                 $this->setSafeCellValue($sheet13, $col . $row, $sheet13Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1236,7 +1248,7 @@ class ExcelService
         $sheet14->setTitle('Détail_Ressources_Tutelles');
         $sheet14->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet14Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet14Array); $row++) {
                 $this->setSafeCellValue($sheet14, $col . $row, $sheet14Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1248,7 +1260,7 @@ class ExcelService
         $sheet15->setTitle('Accès_Production');
         $sheet15->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet15Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet15Array); $row++) {
                 $this->setSafeCellValue($sheet15, $col . $row, $sheet15Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1259,7 +1271,7 @@ class ExcelService
         $sheet16->setTitle('BGES');
         $sheet16->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet16Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet16Array); $row++) {
                 $this->setSafeCellValue($sheet16, $col . $row, $sheet16Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1269,7 +1281,7 @@ class ExcelService
         $sheet17->setTitle('Publications_Détails');
         $sheet17->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet17Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet17Array); $row++) {
                 $this->setSafeCellValue($sheet17, $col . $row, $sheet17Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
@@ -1279,11 +1291,18 @@ class ExcelService
         $sheet18->setTitle('Publications');
         $sheet18->getStyle('1')->getFont()->setBold(true);
         $lastLetter = Coordinate::stringFromColumnIndex(count($sheet18Array[0]) + 1);
-        for ($col = "A"; $col !== $lastLetter; $col++) {
+        for ($col = "A"; $col !== $lastLetter; $col = Coordinate::stringFromColumnIndex(Coordinate::columnIndexFromString($col) + 1)) {
             for ($row = 1; $row <= count($sheet18Array); $row++) {
                 $this->setSafeCellValue($sheet18, $col . $row, $sheet18Array[$row - 1][Coordinate::columnIndexFromString($col) - 1]);
             }
         }
+
+        unset(
+            $sheet1Array, $sheet2Array, $sheet3Array, $sheet4Array, $sheet5Array,
+            $sheet6Array, $sheet7Array, $sheet8Array, $sheet8BisBisArray, $sheet8BisArray,
+            $sheet9Array, $sheet10Array, $sheet11Array, $sheet12Array, $sheet13Array,
+            $sheet14Array, $sheet15Array, $sheet16Array, $sheet17Array, $sheet18Array
+        );
 
         $writer = new Xlsx($spreadsheet);
         ob_start();
