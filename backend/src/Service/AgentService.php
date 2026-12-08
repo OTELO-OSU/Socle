@@ -488,6 +488,7 @@ class AgentService
 
         $agent->setAttenteApprobationDU(false);
         $agent->setAdmis(true);
+        $agent->setEmailValide(true);
 
         $this->em->persist($agent);
         $this->em->flush();
