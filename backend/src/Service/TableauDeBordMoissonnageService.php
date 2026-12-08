@@ -39,6 +39,8 @@ class TableauDeBordMoissonnageService
         private readonly CacheInterface $cache,
         private readonly HarvesterService $harvesterService,
         private readonly LoggerInterface $logger,
+        /** Essais locaux uniquement (TDB_MOISSONNAGE_HTTP=true) : interroge les instances en HTTP non chiffré. */
+        private readonly bool $httpNonChiffre = false,
     ) {}
 
     /**
@@ -104,7 +106,8 @@ class TableauDeBordMoissonnageService
     private function interroger(Harvester $harvester, ?int $annee): ?array
     {
         $host = (string) $harvester->getHost();
-        $reponse = $this->httpClient->request('GET', "https://$host/api/hmt/tableau-de-bord", [
+        $schema = $this->httpNonChiffre ? 'http' : 'https';
+        $reponse = $this->httpClient->request('GET', "$schema://$host/api/hmt/tableau-de-bord", [
             'timeout' => 15,
             'query' => $annee === null ? [] : ['annee' => $annee],
             'headers' => [

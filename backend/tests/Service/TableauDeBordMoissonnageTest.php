@@ -73,7 +73,7 @@ class TableauDeBordMoissonnageTest extends TestCase
     }
 
     /** @param Harvester[] $harvesters */
-    private function service(array $harvesters, MockHttpClient $client, Utilisateur $user, ?ArrayAdapter $cache = null): TableauDeBordMoissonnageService
+    private function service(array $harvesters, MockHttpClient $client, Utilisateur $user, ?ArrayAdapter $cache = null, bool $http = false): TableauDeBordMoissonnageService
     {
         $repository = $this->createStub(EntityRepository::class);
         $repository->method('findAll')->willReturn($harvesters);
@@ -83,7 +83,7 @@ class TableauDeBordMoissonnageTest extends TestCase
         $security->method('getUser')->willReturn($user);
         $harvesterService = new HarvesterService($em, new MockHttpClient(), $security, $this->createStub(\App\Service\PlateformeService::class), $this->createStub(TranslatorInterface::class), new ArrayAdapter());
 
-        return new TableauDeBordMoissonnageService($em, $client, $cache ?? new ArrayAdapter(), $harvesterService, new NullLogger());
+        return new TableauDeBordMoissonnageService($em, $client, $cache ?? new ArrayAdapter(), $harvesterService, new NullLogger(), $http);
     }
 
     private function harvester(string $host): Harvester
@@ -117,6 +117,20 @@ class TableauDeBordMoissonnageTest extends TestCase
         self::assertSame(['osu.example.org#r1'], array_column($resultat['enquetes'], 'reponse'));
         // 2019 n'appartient qu'à la plateforme 2, que l'utilisateur ne voit pas
         self::assertSame([2025, 2024], $resultat['annees']);
+    }
+
+    public function testHttpNonChiffreSeulementSurDemande(): void
+    {
+        $urls = [];
+        $client = new MockHttpClient(function (string $method, string $url) use (&$urls) {
+            $urls[] = $url;
+
+            return new MockResponse(json_encode($this->reponseDistante(), JSON_THROW_ON_ERROR));
+        });
+
+        $this->service([$this->harvester('host.docker.internal:49210')], $client, $this->utilisateurAvecTag(1), null, true)->getDonnees(2025);
+
+        self::assertSame(['http://host.docker.internal:49210/api/hmt/tableau-de-bord?annee=2025'], $urls);
     }
 
     public function testLaDirectionVoitToutesLesPlateformesMoissonnees(): void
