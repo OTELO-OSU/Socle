@@ -16,3 +16,7 @@ framework:
             policy: 'sliding_window'
             limit: 15
             interval: '10 minutes'
+        contact:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '60 minutes'

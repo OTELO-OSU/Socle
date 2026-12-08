@@ -30,6 +30,7 @@ import ApplicationSettingsAdmin from './pages/ApplicationSettingsAdmin'
 import NommageLocalAdmin from './pages/NommageLocalAdmin'
 import { useAppVersion } from './hook/useAppVersion'
 import TableauDeBordAdmin from './pages/TableauDeBordAdmin'
+import Footer from './components/Footer'
 
 // Chargé à la demande : la bibliothèque de graphiques n'alourdit pas le reste de l'application
 const TableauxDeBord = lazy(() => import('./tableauDeBord/TableauxDeBord'))
@@ -83,7 +84,7 @@ function App() {
             )}
           </>
         )}
-        <Box component="main" sx={{ flex: 1, minHeight: 0 }}>
+        <Box component="main" sx={{ flex: 1 }}>
           {authContext?.isAuthLoading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
               <CircularProgress />
@@ -119,6 +120,7 @@ function App() {
             </Routes>
           )}
         </Box>
+        <Footer />
         <Snackbar
           open={snackbarContext!.open}
           autoHideDuration={3000}

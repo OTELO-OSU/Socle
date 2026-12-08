@@ -175,3 +175,10 @@ excel:
         plateforme_distante_invalide: "Identifiant de plateforme distante invalide."
         preparation_donnees_export_impossible: "Impossible de préparer les données de la plateforme pour l'export."
         format_donnees_plateforme_invalide: "Format de données de plateforme invalide pour l'export."
+contact:
+    succes:
+        message_envoye: "Message envoyé."
+    exception:
+        trop_de_messages: "Trop de messages envoyés, veuillez réessayer plus tard."
+        requete_invalide: "Requête invalide."
+        champs_invalides: "Veuillez renseigner correctement tous les champs."
