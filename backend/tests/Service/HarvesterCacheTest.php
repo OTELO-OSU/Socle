@@ -58,7 +58,7 @@ class HarvesterCacheTest extends TestCase
         $service->getUnitesPourMachine('client', 'incorrect');
     }
 
-    public function testUnitesExportablesDepuisInstancesRecentesEtAnciennes(): void
+    public function testUnitesExportablesEtInstancesIndisponibles(): void
     {
         $repository = $this->createStub(EntityRepository::class);
         $repository->method('findAll')->willReturn([
@@ -73,7 +73,6 @@ class HarvesterCacheTest extends TestCase
             }
             throw new \LogicException('Dépôt inattendu : ' . $class);
         });
-        $repository->method('findOneBy')->willReturn((new Harvester())->setHost('ancien.example.org')->setClientId('client')->setClientSecret('secret'));
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn((new Utilisateur())->setRoles(['ROLE_ADMIN']));
         $requests = [];
@@ -94,12 +93,7 @@ class HarvesterCacheTest extends TestCase
             if ($path === '/api/hmt/unites/export') {
                 return new MockResponse('', ['http_code' => 404]);
             }
-            if ($path === '/api/hmt/plateformes/export') {
-                return new MockResponse('[{"id":1},{"id":2}]');
-            }
-            return new MockResponse(json_encode(['references' => ['entite' => [7 => 'AU - Ancienne unité (UMR 456)']], 'platform' => ['dernier_historique' => [
-                'laboratoire_operateur_id' => 7, 'laboratoire_operateur_nom' => 'Ancienne unité',
-            ]]], JSON_THROW_ON_ERROR));
+            throw new \LogicException('Requête inattendue : ' . $url);
         });
         $service = new HarvesterService($em, $client, $security, $this->createStub(PlateformeService::class), $this->createStub(TranslatorInterface::class), new ArrayAdapter());
 
@@ -107,13 +101,12 @@ class HarvesterCacheTest extends TestCase
         self::assertSame([
             ['host' => 'recent.example.org', 'id' => 7, 'nom' => 'Sans plateforme', 'acronyme' => 'SP', 'codeUnite' => 'UMR 123'],
             ['host' => 'recent.example.org', 'id' => 8, 'nom' => 'Ancien format', 'acronyme' => null, 'codeUnite' => null],
-            ['host' => 'ancien.example.org', 'id' => 7, 'nom' => 'AU - Ancienne unité (UMR 456)', 'acronyme' => null, 'codeUnite' => null],
         ], $resultat['unites']);
-        self::assertSame(['erreur.example.org'], $resultat['instances_indisponibles']);
-        self::assertSame(['ancien.example.org'], $resultat['instances_anciennes']);
-        self::assertCount(6, $requests);
+        self::assertSame(['ancien.example.org', 'erreur.example.org'], $resultat['instances_indisponibles']);
+        self::assertSame([], $resultat['instances_anciennes']);
+        self::assertCount(3, $requests);
         $service->getUnitesDistantesPourExport();
-        self::assertCount(7, $requests);
+        self::assertCount(5, $requests);
     }
 
     public function testListeMachineContientLesUtilisateursDeInstanceSource(): void
