@@ -1,7 +1,13 @@
+parameters:
+    # CORS_ALLOW_ORIGIN vide (cas du .env.example) : aucune origine tierce autorisée. Sans ce repli, la
+    # regex vide acceptait TOUTES les origines, avec cookies. Le front et l'API ayant la même origine en
+    # production, CORS n'est utile qu'en développement (Vite sur un autre port).
+    cors_aucune_origine: '^$'
+
 nelmio_cors:
     defaults:
         origin_regex: true
-        allow_origin: ['%env(CORS_ALLOW_ORIGIN)%']
+        allow_origin: ['%env(default:cors_aucune_origine:CORS_ALLOW_ORIGIN)%']
         allow_methods: ['GET', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
         allow_headers: ['Content-Type', 'Authorization']
         expose_headers: ['Link']
