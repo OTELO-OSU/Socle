@@ -9,7 +9,7 @@ export type RetourFetchPlateformeParPage = {
     tags_disponibles: boolean;
     tags_export: number[];
     unites_export: number[];
-    unites_distantes_export?: { host: string; id: number; nom: string }[];
+    unites_distantes_export?: { host: string; id: number; nom: string; acronyme?: string | null; codeUnite?: string | null }[];
     instances_unites_indisponibles?: string[];
     instances_unites_anciennes?: string[];
     filtres: {

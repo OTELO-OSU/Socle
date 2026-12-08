@@ -1,7 +1,6 @@
-import type { Bap, Cnu, Corps, Employeur, Grade, SectionCnrs, Unite, Universite, Ville } from "./dictionnaireService";
-import type { UniteDetail } from "./uniteService";
+import type { Bap, Cnu, Corps, Employeur, Grade, SectionCnrs, Universite, Ville } from "./dictionnaireService";
 
-export const formatUniteLabel = (unite: Unite | UniteDetail) => {
+export const formatUniteLabel = (unite: { nom: string; acronyme?: string | null; codeUnite?: string | null }) => {
     let str = ""
     if (unite.acronyme) str += `${unite.acronyme} - `
     str += unite.nom

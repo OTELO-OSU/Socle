@@ -4,6 +4,7 @@ import { Alert, Autocomplete, Box, Button, Card, CardActions, CardContent, Check
 import { Link as LinkRouter } from "react-router-dom";
 import { ArrowDownward, ArrowUpward, BarChart, Description, Done, Download, Group, Key, Launch, Save, Verified } from "@mui/icons-material";
 import { downloadAllPlateformes, downloadPlateformesByTag, downloadPlateformesByUnite, downloadSinglePlateforme } from "../services/exportService";
+import { formatUniteLabel } from "../services/formatLabelService";
 import { AuthContext } from "../context/authContext";
 import { DictionnaireContext } from "../context/dictionnaireContext";
 import type { SelectOption } from "../provider/DictionnaireProvider";
@@ -233,7 +234,7 @@ export function ListePlateforme() {
                 setUnitesExportIds(unites_export);
                 setUnitesDistantesExport((unites_distantes_export ?? []).map(unite => ({
                     value: unite.id,
-                    label: `${unite.nom} (${unite.host})`,
+                    label: `${formatUniteLabel(unite)} (${unite.host})`,
                     host: unite.host,
                 })));
             } catch (error) {
