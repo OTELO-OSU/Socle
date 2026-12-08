@@ -30,7 +30,9 @@ final class AuthController extends AbstractController
     public function connexion(
         Request $request,
         #[Target('login')]
-        RateLimiterFactoryInterface $loginLimiter
+        RateLimiterFactoryInterface $loginLimiter,
+        #[Target('login_compte')]
+        RateLimiterFactoryInterface $loginCompteLimiter
     ): Response {
         $authorizationHeader = $request->headers->get('Authorization');
         if (!$authorizationHeader) throw new BadRequestHttpException($this->translator->trans('auth.exception.header_authorization_manquant'));
@@ -48,14 +50,18 @@ final class AuthController extends AbstractController
         // On créé le limiter pour l'IP du client et on consomme une tentative après les tests de format
         $limiter = $loginLimiter->create($request->getClientIp());
         $consume = $limiter->consume(1);
-        if (!$consume->isAccepted()) {
+        // Clé hachée : l'adresse email n'apparaît pas en clair dans le stockage des limiteurs
+        $limiterCompte = $loginCompteLimiter->create('compte-' . hash('sha256', mb_strtolower(trim($username))));
+        $consumeCompte = $limiterCompte->consume(1);
+        if (!$consume->isAccepted() || !$consumeCompte->isAccepted()) {
             throw new TooManyRequestsHttpException(null, $this->translator->trans('exception.rate_limit.tentative_connexion'));
         }
 
         $couple = $this->authService->connexionBasic($username, $password);
 
-        // Si la connexion est réussie, on reset le limiter pour l'IP du client
+        // Si la connexion est réussie, on remet à zéro les compteurs de l'IP et du compte
         $limiter->reset();
+        $limiterCompte->reset();
 
         $response = $this->json(['token' => $couple['token']]);
         $response->headers->setCookie($couple['cookie']);

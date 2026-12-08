@@ -4,6 +4,11 @@ framework:
             policy: 'sliding_window'
             limit: 20
             interval: '5 minutes'
+        # Par compte visé (en plus de la limite par IP) : freine une attaque répartie sur plusieurs adresses
+        login_compte:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '15 minutes'
         inscription:
             policy: 'sliding_window'
             limit: 20
@@ -20,3 +25,13 @@ framework:
             policy: 'sliding_window'
             limit: 5
             interval: '60 minutes'
+
+when@test:
+    framework:
+        rate_limiter:
+            # La suite de tests se connecte des centaines de fois avec les mêmes comptes, y compris en échec :
+            # limite très haute ici, le blocage est testé en épuisant directement le compteur (ProxyLimiteDebitTest)
+            login_compte:
+                policy: 'sliding_window'
+                limit: 100000
+                interval: '15 minutes'

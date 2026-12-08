@@ -232,12 +232,12 @@ class AuthControllerTest extends WebTestCase
         $client = $this->client;
 
         $user = $this->em->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com']);
-        $user->getRefreshTokens()->add(
-            (new \App\Entity\RefreshToken())
-                ->setToken('abcde')
-                ->setUtilisateur($user)
-                ->setExpiration((new \DateTime())->modify('1 hour'))
-        );
+        // En base, le refresh token est stocké haché (SHA-256) ; le cookie porte la valeur en clair
+        $refreshToken = (new \App\Entity\RefreshToken())
+            ->setToken(hash('sha256', 'abcde'))
+            ->setUtilisateur($user)
+            ->setExpiration((new \DateTime())->modify('1 hour'));
+        $this->em->persist($refreshToken);
         $this->em->flush();
 
         $client->getCookieJar()->set(
@@ -263,8 +263,13 @@ class AuthControllerTest extends WebTestCase
         $expirationCookie = $client->getResponse()->headers->getCookies()[0]->getExpiresTime();
         $this->assertLessThan($date->getTimestamp(), $expirationCookie);
 
-        $empty = $this->em->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com'])->getRefreshTokens()->isEmpty();
-        $this->assertTrue($empty);
+        $restants = (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM refresh_token');
+        $this->assertSame(0, $restants, 'la déconnexion doit supprimer le refresh token en base');
+
+        // Le refresh token n'ouvre plus de session
+        $client->getCookieJar()->set(new Cookie('refresh_token', 'abcde', time() + 3600, '/', "", false, true));
+        $client->request('POST', '/api/refresh');
+        $this->assertResponseStatusCodeSame(401);
 
         self::assertEmailCount(0);
     }
@@ -907,12 +912,18 @@ class AuthControllerTest extends WebTestCase
     {
         $client = $this->client;
 
-        $this->em->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com'])->setUtilisateurVerification(
+        $user = $this->em->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com']);
+        $user->setUtilisateurVerification(
             (new UtilisateurVerification())
                 ->setToken('token')
                 ->setExpiration((new \DateTime())->modify('+1 hour'))
                 ->setType('password_reset')
         );
+        // Une session ouverte avant la réinitialisation
+        $this->em->persist((new \App\Entity\RefreshToken())
+            ->setToken(hash('sha256', 'session-avant-reinitialisation'))
+            ->setUtilisateur($user)
+            ->setExpiration((new \DateTime())->modify('+1 day')));
 
         $this->em->flush();
 
@@ -929,6 +940,7 @@ class AuthControllerTest extends WebTestCase
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertArrayHasKey('message', $data);
         $this->assertEquals(static::getContainer()->get('translator')->trans('auth.succes.reinitialisation_mdp_reussie'), $data['message']);
+        $this->assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM refresh_token'), 'les sessions ouvertes sont révoquées');
         self::assertEmailCount(0);
     }
 
