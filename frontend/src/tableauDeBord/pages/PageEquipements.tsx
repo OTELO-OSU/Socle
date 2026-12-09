@@ -138,7 +138,7 @@ export default function PageEquipements({ ctx }: { ctx: Contexte }) {
                     <Secteurs parts={parAcces} anneau={false} selection={filtres["e.modeAcces"]} onSelection={(v) => ctx.basculer("e.modeAcces", v)} />
                 </Panneau>
             </Grille>
-            <Panneau titre="Détail des équipements">
+            <Panneau titre="Détail des équipements" exportable={false}>
                 <TableDonnees lignes={equipements} hauteur={360} total={`Total : ${formatEuros(cout)}`} colonnes={[
                     { cle: "unite", libelle: "UMR / UAR", valeur: (e) => uniteDe(e) },
                     { cle: "plateforme", libelle: "Plateforme", valeur: (e) => plateformesParId.get(e.plateformeId)?.nom ?? null },

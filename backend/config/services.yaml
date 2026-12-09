@@ -28,6 +28,10 @@ services:
     App\:
         resource: "../src/"
 
+    App\Service\TableauDeBordMoissonnageService:
+        arguments:
+            $httpNonChiffre: '%env(bool:TDB_MOISSONNAGE_HTTP)%'
+
     App\Service\VersionService:
         arguments:
             $appVersion: '%env(APP_VERSION)%'

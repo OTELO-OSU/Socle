@@ -40,6 +40,49 @@ class TableauDeBordControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(200);
     }
 
+    public function testDonneesSansLesPlateformesMoissonnees(): void
+    {
+        $service = $this->createMock(TableauDeBordService::class);
+        $service->expects($this->once())->method('getDonnees')->with(null, false)->willReturn([]);
+        static::getContainer()->set(TableauDeBordService::class, $service);
+
+        $this->client->request('GET', '/api/tableau-de-bord/donnees?moissonnees=0');
+
+        $this->assertResponseStatusCodeSame(200);
+    }
+
+    public function testPointAccesMachineTransmetLesIdentifiantsEtLAnnee(): void
+    {
+        $service = $this->createMock(TableauDeBordService::class);
+        $service->expects($this->once())->method('getDonneesPourMachine')->with('client-123', 'secret:avec:deux-points', 2024)->willReturn(['version' => 1]);
+        static::getContainer()->set(TableauDeBordService::class, $service);
+
+        $this->client->request('GET', '/api/hmt/tableau-de-bord?annee=2024', [], [], [
+            'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('client-123:secret:avec:deux-points'),
+        ]);
+
+        $this->assertResponseStatusCodeSame(200);
+        $this->assertSame(['version' => 1], json_decode($this->client->getResponse()->getContent(), true));
+    }
+
+    public function testPointAccesMachineExigeDesIdentifiants(): void
+    {
+        $this->client->request('GET', '/api/hmt/tableau-de-bord');
+        $this->assertResponseStatusCodeSame(400);
+
+        $this->client->request('GET', '/api/hmt/tableau-de-bord', [], [], ['HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('sans-deux-points')]);
+        $this->assertResponseStatusCodeSame(400);
+    }
+
+    public function testPointAccesMachineRefuseDesIdentifiantsInconnus(): void
+    {
+        $this->client->request('GET', '/api/hmt/tableau-de-bord', [], [], [
+            'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode('inconnu:mauvais'),
+        ]);
+
+        $this->assertResponseStatusCodeSame(404);
+    }
+
     public function testDonneesRejetteUneAnneeInvalide(): void
     {
         $this->client->request('GET', '/api/tableau-de-bord/donnees?annee=abc');

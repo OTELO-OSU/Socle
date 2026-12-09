@@ -11,6 +11,7 @@ use App\Entity\Instrument;
 use App\Entity\Plateforme;
 use App\Entity\PlateformeHistorique;
 use App\Entity\PlateformeHistoriquePersonnel;
+use App\Entity\PlateformeTags;
 use App\Entity\TableauDeBord\TdbEnqueteReponse;
 use App\Entity\TableauDeBord\TdbEquipementComplement;
 use App\Entity\TableauDeBord\TdbImport;
@@ -46,6 +47,19 @@ class TableauDeBordDemoCommand extends Command
         'OTELo' => ['Synthèse et Calcul'],
     ];
 
+    /** --variante=distante : un autre OSU fictif, pour essayer les plateformes moissonnées avec une seconde instance locale. */
+    private const PLATEFORMES_DISTANTES = [
+        // Unités de l'OSUC (app:populate avec « OSUC »)
+        'ISTO' => ['Microsonde électronique', 'Expérimentation haute pression', 'Géochimie isotopique', 'Laboratoire mobile'],
+        'LPC2E' => ['Instrumentation spatiale', 'Mesures atmosphériques', 'Spectro-imagerie'],
+        'CBM' => ['Résonance magnétique', 'Imagerie cellulaire', 'Spectrométrie de masse biologique'],
+    ];
+    private const EQUIPES = [
+        'CRPG' => ['Cycles', 'Magmas', 'Tectonique', 'Cosmochimie'], 'GEORESSOURCES' => ['GRESTOCK', 'Hors équipe', 'Géochimie'],
+        'LIEC' => ['CYBLES', 'EcoSe', 'EMMA', 'PhySI'], 'LSE' => ['Fonctionnement', 'Développement'],
+    ];
+    private const EQUIPES_DISTANTES = ['ISTO' => ['Magmas', 'Géodynamique'], 'LPC2E' => ['Plasmas', 'Atmosphère'], 'CBM' => ['Biophysique', 'Imagerie']];
+
     private const MARQUES = ['Thermo Fisher', 'Agilent', 'Bruker', 'Cameca', 'Zeiss', 'Malvern', 'Shimadzu', 'Retsch', 'Leica', 'Fait maison', 'Perkin Elmer', 'Mettler Toledo'];
     private const EQUIPEMENTS = ['Spectromètre de masse', 'Microscope électronique', 'Broyeur automatique', 'Four à moufle', 'Balance de précision', 'Centrifugeuse', 'Chromatographe', 'Diffractomètre', 'Autoclave', 'Étuve', 'Sonde multiparamètres', 'Laser d\'ablation', 'Presse hydraulique', 'Scie diamantée', 'Hotte aspirante', 'Préleveur automatique'];
     private const RESEAUX = ['ANATELo/Géochimie-physicochimie', 'Développement instrumental', 'Vivant'];
@@ -68,7 +82,9 @@ class TableauDeBordDemoCommand extends Command
     protected function configure(): void
     {
         $this->addOption('force', null, InputOption::VALUE_NONE, 'Créer les données même si des plateformes existent déjà')
-            ->addOption('sans-complements', null, InputOption::VALUE_NONE, 'Ne pas charger les données complémentaires (pour tester l\'import des fichiers CSV générés)');
+            ->addOption('sans-complements', null, InputOption::VALUE_NONE, 'Ne pas charger les données complémentaires (pour tester l\'import des fichiers CSV générés)')
+            ->addOption('variante', null, InputOption::VALUE_REQUIRED, '« distante » : autres unités et plateformes, pour simuler une seconde instance OSU moissonnée', 'locale')
+            ->addOption('tag', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Identifiant de tag du référentiel central à poser sur chaque plateforme (option répétable)');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -82,7 +98,18 @@ class TableauDeBordDemoCommand extends Command
         }
         $io->warning('Création de données FICTIVES (plateformes, agents demo.agentNNN@example.org, enquêtes) : à réserver à une instance locale de test.');
 
-        mt_srand(42);
+        $distante = $input->getOption('variante') === 'distante';
+        if (!\in_array($input->getOption('variante'), ['locale', 'distante'], true)) {
+            $io->error('--variante accepte « locale » ou « distante ».');
+
+            return Command::FAILURE;
+        }
+        $tags = array_values(array_unique(array_map('intval', (array) $input->getOption('tag'))));
+        $definitions = $distante ? self::PLATEFORMES_DISTANTES : self::PLATEFORMES;
+        $equipes = $distante ? self::EQUIPES_DISTANTES : self::EQUIPES;
+        $prefixeEmail = $distante ? 'demo.distant.agent' : 'demo.agent';
+
+        mt_srand($distante ? 43 : 42);
         $annee = (int) date('Y');
         $labos = [];
         foreach ($this->em->getRepository(Entite::class)->findBy(['laboratoire' => true]) as $e) {
@@ -107,12 +134,15 @@ class TableauDeBordDemoCommand extends Command
         $nPersonne = 0;
         $nReponse = 0;
 
-        foreach (self::PLATEFORMES as $acronyme => $noms) {
+        foreach ($definitions as $acronyme => $noms) {
             $labo = $labos[mb_strtoupper($acronyme)] ?? reset($labos);
             foreach ($noms as $nom) {
                 $p = (new Plateforme())->setInstrumentNational(mt_rand(1, 6) === 1);
                 $p->setPourcentageRemplissage((float) mt_rand(40, 100));
                 $this->em->persist($p);
+                foreach ($tags as $tagId) {
+                    $this->em->persist(new PlateformeTags($p, $tagId));
+                }
                 $plateformes[] = [$p, $nom];
 
                 foreach ([$annee - 1, $annee] as $a) {
@@ -165,7 +195,7 @@ class TableauDeBordDemoCommand extends Command
                         $u = (new Utilisateur())
                             ->setPrenom(self::PRENOMS[array_rand(self::PRENOMS)])
                             ->setNom(self::NOMS[array_rand(self::NOMS)])
-                            ->setEmail(sprintf('demo.agent%03d@example.org', $nPersonne))
+                            ->setEmail(sprintf('%s%03d@example.org', $prefixeEmail, $nPersonne))
                             ->setEmailValide(true)->setAdmis(false)->setRoles([])->setAttenteApprobationDU(false)
                             ->setCorps($corps[array_rand($corps)])
                             ->setTypeContrat($contrats[array_rand($contrats)])
@@ -211,8 +241,7 @@ class TableauDeBordDemoCommand extends Command
         // Enquêtes utilisateurs (anonymes) : chaque répondant cite 1 à 4 plateformes
         $profils = ['C/EC' => 46, 'IR' => 11, 'Autres PARs' => 21, 'Doc/Post-Doc' => 22];
         $types = ['Expert', 'Fréquent', 'Régulier', 'Occasionnel'];
-        $equipes = ['CRPG' => ['Cycles', 'Magmas', 'Tectonique', 'Cosmochimie'], 'GEORESSOURCES' => ['GRESTOCK', 'Hors équipe', 'Géochimie'], 'LIEC' => ['CYBLES', 'EcoSe', 'EMMA', 'PhySI'], 'LSE' => ['Fonctionnement', 'Développement']];
-        for ($r = 1; $r <= 200; $r++) {
+        for ($r = 1; $r <= ($distante ? 80 : 200); $r++) {
             $nReponse++;
             $labo = array_rand($equipes);
             $profil = $this->tirage($profils);
@@ -259,7 +288,8 @@ class TableauDeBordDemoCommand extends Command
             fclose($f);
         }
 
-        $io->success(sprintf('%d plateformes, %d personnes et %d réponses d\'enquête fictives créées. CSV d\'exemple : %s', \count($plateformes), \count($personnes), $nReponse, $dossier));
+        $io->success(sprintf('%d plateformes, %d personnes et %d réponses d\'enquête fictives créées%s. CSV d\'exemple : %s', \count($plateformes), \count($personnes), $nReponse,
+            $tags ? ' (tags ' . implode(', ', $tags) . ' sur chaque plateforme)' : '', $dossier));
 
         return Command::SUCCESS;
     }

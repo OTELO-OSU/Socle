@@ -181,7 +181,7 @@ class HarvesterService
         return $this->plateformeService->getPlateformeAvecDernierHistorique($plateformeId, true);
     }
 
-    private function getUtilisateurMachine(string $clientId, string $clientSecret): UtilisateurMachine
+    public function getUtilisateurMachine(string $clientId, string $clientSecret): UtilisateurMachine
     {
         $hashedClientSecret = hash('sha256', $clientSecret);
 

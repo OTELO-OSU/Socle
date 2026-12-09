@@ -57,7 +57,7 @@ export default function PageUtilisation({ ctx }: { ctx: Contexte }) {
                     <Secteurs parts={types} hauteur={300} selection={filtres["s.typeUtilisateur"]} onSelection={(v) => ctx.basculer("s.typeUtilisateur", v)} />
                 </Panneau>
             </Grille>
-            <Panneau titre="Commentaires des répondants">
+            <Panneau titre="Commentaires des répondants" exportable={false}>
                 <TableDonnees lignes={commentaires} hauteur={300} colonnes={[
                     { cle: "reponse", libelle: "Réponse", valeur: (s) => s.reponse },
                     { cle: "labo", libelle: "Laboratoire", valeur: (s) => s.laboratoire },
