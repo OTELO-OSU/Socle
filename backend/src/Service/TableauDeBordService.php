@@ -188,7 +188,10 @@ class TableauDeBordService
                 if ($instrument->isFutur()) {
                     continue;
                 }
-                $equipements[] = $this->normaliserEquipement($plateformeId, $instrument, $complementsEquipement[$instrument->getId()] ?? null);
+                // Instrument pas encore enregistré (id null) : pas de complément ; PHP 8.5 refuse null comme clé de tableau
+                $idInstrument = $instrument->getId();
+                $complement = $idInstrument === null ? null : ($complementsEquipement[$idInstrument] ?? null);
+                $equipements[] = $this->normaliserEquipement($plateformeId, $instrument, $complement);
             }
             foreach ($h->getPlateformeHistoriquePersonnels() as $personnel) {
                 if ($personnel->getUtilisateur() === null) {
