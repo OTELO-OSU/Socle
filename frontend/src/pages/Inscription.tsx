@@ -156,6 +156,14 @@ export default function Inscription() {
                 setMdpError(true);
                 setMdpErrorMessage('Mot de passe requis');
                 hasError = true;
+            } else if (Array.from(mdp).length < 8) {
+                setMdpError(true);
+                setMdpErrorMessage('Le mot de passe doit contenir au moins 8 caractères');
+                hasError = true;
+            } else if (!/[^\p{L}\p{N}\p{M}\s]/u.test(mdp)) {
+                setMdpError(true);
+                setMdpErrorMessage('Le mot de passe doit contenir au moins un symbole');
+                hasError = true;
             } else {
                 setMdpError(false);
                 setMdpErrorMessage('');
@@ -336,6 +344,7 @@ export default function Inscription() {
                                     variant="outlined"
                                     color={mdpError ? 'error' : 'primary'}
                                 />
+                                <FormHelperText>Au moins 8 caractères, dont un symbole (ex. !, ?, #).</FormHelperText>
                             </FormControl>
                             <FormControl>
                                 <FormLabel htmlFor="confirmMdp">Confirmer le mot de passe</FormLabel>

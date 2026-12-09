@@ -18,7 +18,9 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Serializer\SerializerInterface;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotCompromisedPassword;
+use Symfony\Component\Validator\Constraints\Regex;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -214,6 +216,8 @@ final class AuthController extends AbstractController
 
         // Vérifier si le mot de passe est compromis
         $violations = $validator->validate($json['mdp'], [
+            new Length(min: 8, minMessage: 'Le mot de passe doit contenir au moins 8 caractères.'),
+            new Regex(pattern: '/[^\p{L}\p{N}\p{M}\s]/u', message: 'Le mot de passe doit contenir au moins un symbole.'),
             new NotCompromisedPassword(message: $this->translator->trans('auth.exception.mdp_compromise'))
         ]);
 

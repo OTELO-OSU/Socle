@@ -287,7 +287,7 @@ class AuthControllerTest extends WebTestCase
             \json_encode([
                 'prenom' => 'User',
                 'email' => 'testinscription@example.com',
-                'mdp' => 'password',
+                'mdp' => 'OsuUser2026!',
                 'directeur_unite_demande' => true
             ])
         );
@@ -313,7 +313,7 @@ class AuthControllerTest extends WebTestCase
             \json_encode([
                 'nom' => 'Test',
                 'email' => 'testinscription@example.com',
-                'mdp' => 'password',
+                'mdp' => 'OsuUser2026!',
                 'directeur_unite_demande' => true
             ])
         );
@@ -339,7 +339,7 @@ class AuthControllerTest extends WebTestCase
             \json_encode([
                 'nom' => 'Test',
                 'prenom' => 'User',
-                'mdp' => 'password',
+                'mdp' => 'OsuUser2026!',
                 'directeur_unite_demande' => true
             ])
         );
@@ -366,7 +366,7 @@ class AuthControllerTest extends WebTestCase
                 'nom' => 'Test',
                 'prenom' => 'User',
                 'email' => 'testinscription@example.com',
-                'mdp' => 'password'
+                'mdp' => 'OsuUser2026!'
             ])
         );
 
@@ -392,7 +392,7 @@ class AuthControllerTest extends WebTestCase
                 'nom' => 'Test',
                 'prenom' => 'User',
                 'email' => 'testinscription@example.com',
-                'mdp' => 'password',
+                'mdp' => 'OsuUser2026!',
                 'unite_id' => $this->em->getRepository(Entite::class)->findOneBy(["laboratoire" => true])->getId(),
                 'directeur_unite_demande' => true
             ])
@@ -433,7 +433,7 @@ class AuthControllerTest extends WebTestCase
                 'nom' => 'Test',
                 'prenom' => 'User',
                 'email' => 'testinscription@example.com',
-                'mdp' => 'password',
+                'mdp' => 'OsuUser2026!',
                 'unite_id' => $this->em->getRepository(Entite::class)->findOneBy(["laboratoire" => true])->getId(),
                 'plateforme_demande_id' => $this->em->getRepository(Plateforme::class)->findOneBy([])->getId()
             ])
@@ -458,6 +458,56 @@ class AuthControllerTest extends WebTestCase
         $this->assertNotNull($user->getUtilisateurVerification()->getToken());
 
         $this->assertVerificationEmailSentTo('testinscription@example.com');
+    }
+
+    public function testInscriptionMotDePasseTropCourt(): void
+    {
+        $client = $this->client;
+        $client->request(
+            'POST',
+            '/api/inscription',
+            [],
+            [],
+            ["CONTENT_TYPE" => "application/json"],
+            \json_encode([
+                'nom' => 'Test',
+                'prenom' => 'User',
+                'email' => 'testinscription@example.com',
+                'mdp' => 'Court!1',
+                'unite_id' => $this->em->getRepository(Entite::class)->findOneBy(["laboratoire" => true])->getId(),
+                'directeur_unite_demande' => true
+            ])
+        );
+
+        $this->assertResponseStatusCodeSame(400);
+        $data = json_decode($client->getResponse()->getContent(), true);
+        $this->assertContains('Le mot de passe doit contenir au moins 8 caractères.', $data['messageArray']);
+        self::assertEmailCount(0);
+    }
+
+    public function testInscriptionMotDePasseSansSymbole(): void
+    {
+        $client = $this->client;
+        $client->request(
+            'POST',
+            '/api/inscription',
+            [],
+            [],
+            ["CONTENT_TYPE" => "application/json"],
+            \json_encode([
+                'nom' => 'Test',
+                'prenom' => 'User',
+                'email' => 'testinscription@example.com',
+                'mdp' => 'OsuUser2026',
+                'unite_id' => $this->em->getRepository(Entite::class)->findOneBy(["laboratoire" => true])->getId(),
+                'directeur_unite_demande' => true
+            ])
+        );
+
+        $this->assertResponseStatusCodeSame(400);
+        $data = json_decode($client->getResponse()->getContent(), true);
+        $this->assertContains('Le mot de passe doit contenir au moins un symbole.', $data['messageArray']);
+        self::assertEmailCount(0);
     }
 
     public function testRefreshTokenNonEnvoye(): void
@@ -908,6 +958,29 @@ class AuthControllerTest extends WebTestCase
         self::assertNotNull($this->em->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com'])->getUtilisateurVerification());
     }
 
+    public function testMotDePasseOublieRefuseMotDePasseNonConforme(): void
+    {
+        foreach ([
+            ['mdp' => 'Court!1', 'message' => 'Le mot de passe doit contenir au moins 8 caractères.'],
+            ['mdp' => 'Nouveau2026', 'message' => 'Le mot de passe doit contenir au moins un symbole.'],
+        ] as $cas) {
+            $this->client->request(
+                'PATCH',
+                '/api/mdp-oublie',
+                [],
+                [],
+                ["CONTENT_TYPE" => "application/json"],
+                \json_encode(['token' => 'token', 'mdp' => $cas['mdp']])
+            );
+
+            $this->assertResponseStatusCodeSame(400);
+            $data = json_decode($this->client->getResponse()->getContent(), true);
+            $this->assertSame($cas['message'], $data['message']);
+        }
+
+        self::assertEmailCount(0);
+    }
+
     public function testMotDePasseOublieResetSuccess(): void
     {
         $client = $this->client;
@@ -933,7 +1006,7 @@ class AuthControllerTest extends WebTestCase
             [],
             [],
             ["CONTENT_TYPE" => "application/json"],
-            \json_encode(['token' => 'token', 'mdp' => 'newpassword'])
+            \json_encode(['token' => 'token', 'mdp' => 'Nouveau2026!'])
         );
 
         $this->assertResponseStatusCodeSame(200);
@@ -963,7 +1036,7 @@ class AuthControllerTest extends WebTestCase
             [],
             [],
             ["CONTENT_TYPE" => "application/json"],
-            \json_encode(['mdp' => 'newpassword'])
+            \json_encode(['mdp' => 'Nouveau2026!'])
         );
 
         $this->assertResponseStatusCodeSame(400);
@@ -1021,7 +1094,7 @@ class AuthControllerTest extends WebTestCase
             [],
             [],
             ["CONTENT_TYPE" => "application/json"],
-            \json_encode(['token' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'mdp' => 'newpassword'])
+            \json_encode(['token' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'mdp' => 'Nouveau2026!'])
         );
 
         $this->assertResponseStatusCodeSame(401);
@@ -1053,7 +1126,7 @@ class AuthControllerTest extends WebTestCase
             [],
             [],
             ["CONTENT_TYPE" => "application/json"],
-            \json_encode(['token' => 'token', 'mdp' => 'newpassword'])
+            \json_encode(['token' => 'token', 'mdp' => 'Nouveau2026!'])
         );
 
         $this->assertResponseStatusCodeSame(410);

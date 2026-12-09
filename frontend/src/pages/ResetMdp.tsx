@@ -1,4 +1,4 @@
-import { Box, Button, Card, FormControl, FormLabel, TextField, Typography } from "@mui/material";
+import { Box, Button, Card, FormControl, FormHelperText, FormLabel, TextField, Typography } from "@mui/material";
 import { useContext, useEffect, useState } from "react";
 import { motDePasseOubliePhase2 } from "../services/authService";
 import { SnackbarContext } from "../context/snackbarContext";
@@ -56,9 +56,15 @@ export default function ResetMdp() {
             return;
         }
 
-        if (mdp.length < 8) {
+        if (Array.from(mdp).length < 8) {
             setPasswordError(true);
             setPasswordErrorMessage('Le mot de passe doit contenir au moins 8 caractères');
+            return;
+        }
+
+        if (!/[^\p{L}\p{N}\p{M}\s]/u.test(mdp)) {
+            setPasswordError(true);
+            setPasswordErrorMessage('Le mot de passe doit contenir au moins un symbole');
             return;
         }
 
@@ -111,6 +117,7 @@ export default function ResetMdp() {
                             variant="outlined"
                             color={passwordError ? 'error' : 'primary'}
                         />
+                        <FormHelperText>Au moins 8 caractères, dont un symbole (ex. !, ?, #).</FormHelperText>
                     </FormControl>
                     <FormControl>
                         <FormLabel htmlFor="passwordConfirm">Confirmer le mot de passe</FormLabel>
