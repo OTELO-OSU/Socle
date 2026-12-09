@@ -48,7 +48,7 @@ function InstrumentFuturCard({
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2 }}>
                 <Box sx={{ flex: 1 }}>
                     <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, display: "flex", alignItems: "center", gap: 1 }}>
-                        {instrument.nom || "Equipement sans nom"} <Chip label={`Nombre: ${instrument.nombre}`} size="small" color="default" variant="outlined" sx={{ ml: 1 }} />
+                        {instrument.nom || "Equipement sans nom"}
                     </Typography>
 
                     <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
@@ -276,9 +276,7 @@ function DialogInstrumentFutur({
 
     const handleNextStep = async () => {
         const isStepOneValid = await trigger(["nom"]);
-        const isStepOneValid2 = await trigger(["nombre"]);
-
-        if (isStepOneValid && isStepOneValid2) {
+        if (isStepOneValid) {
             setStep(1);
         }
     };
@@ -315,11 +313,8 @@ function DialogInstrumentFutur({
                                 Général
                             </Typography>
                             <Grid container spacing={2} sx={{ mb: 2 }}>
-                                <Grid size={{ xs: 9 }}>
+                                <Grid size={{ xs: 12 }}>
                                     <RHFTextField rules={{ required: "Le champs nom est requis" }} name="nom" control={control} label="Nom de l'équipement" fullWidth />
-                                </Grid>
-                                <Grid size={{ xs: 3 }}>
-                                    <NombreTextField size="medium" rules={{ required: "Le champs nombre est requis" }} name="nombre" control={control} label="Nombre" fullWidth />
                                 </Grid>
                             </Grid>
                             <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
