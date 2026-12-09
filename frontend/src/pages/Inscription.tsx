@@ -7,7 +7,7 @@ import { useNavigate, Link as RouterLink, useSearchParams } from "react-router-d
 import { inscription, inscriptionSsMdp } from "../services/authService";
 import { DictionnaireContext } from "../context/dictionnaireContext";
 import { formatUniteLabel } from "../services/formatLabelService";
-import { fetchPlateformePublique } from "../services/plateformeService";
+import { fetchPlateformesInscription } from "../services/plateformeService";
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 
 export default function Inscription() {
@@ -54,23 +54,18 @@ export default function Inscription() {
     }, [searchParams]);
 
     useEffect(() => {
-        // Fetch la liste des plateformes publiques locales
-        fetchPlateformePublique(true)
+        fetchPlateformesInscription()
             .then((plateformes) => {
-                if (plateformes.length > 0) {
-                    const res = plateformes.map((plateforme) => ({
-                        id: plateforme.id,
-                        nom: plateforme.pseudoId
-                            ? `${plateforme.dernier_historique?.nom_officiel} (${plateforme.pseudoId})`
-                            : plateforme.dernier_historique?.nom_officiel,
-                    }));
-                    setPlateformes(res);
-                    console.log(res);
-
-                }
+                setPlateformes(plateformes.map((plateforme) => ({
+                    id: plateforme.id,
+                    nom: plateforme.pseudoId
+                        ? `${plateforme.nom} (${plateforme.pseudoId})`
+                        : plateforme.nom,
+                })));
             })
             .catch((error) => {
-                console.error("Erreur lors de la récupération des plateformes publiques :", error);
+                console.error("Erreur lors de la récupération des plateformes :", error);
+                trigger?.({ message: "Impossible de charger la liste des plateformes.", couleur: "error" });
             });
 
         const message = atob(searchParams.get("message") || "");
@@ -93,7 +88,6 @@ export default function Inscription() {
         const nom = data.get('nom') as string;
         const selectedRole = parseInt(data.get('role') as string);
         const selectedUnite = unite;
-        const selectedPlateforme = data.get('plateforme') as string;
 
         let hasError = false;
 
@@ -126,7 +120,7 @@ export default function Inscription() {
             setEmailErrorMessage('');
         }
 
-        if (!selectedPlateforme && selectedRole === 1) {
+        if (plateforme === null && selectedRole === 1) {
             setPlateformeError(true);
             setPlateformeErrorMessage('Plateforme requise');
             hasError = true;
@@ -330,8 +324,8 @@ export default function Inscription() {
                     </FormControl>
                     {role === '1' && (
                         <FormControl fullWidth error={plateformeError}>
-                            <Autocomplete options={plateformes} getOptionLabel={(option) => option.nom} onChange={(_, newValue) => setPlateforme(newValue!.id)} renderInput={(params) =>
-                                <TextField {...params} name="plateforme" label="Plateforme" id="plateforme"></TextField>
+                            <Autocomplete options={plateformes} getOptionLabel={(option) => option.nom} onChange={(_, newValue) => setPlateforme(newValue?.id ?? null)} renderInput={(params) =>
+                                <TextField {...params} label="Plateforme" id="plateforme"></TextField>
                             } />
                             <FormHelperText>{plateformeErrorMessage}</FormHelperText>
                         </FormControl>

@@ -408,6 +408,31 @@ class PlateformeService
     }
 
     /**
+     * @return list<array{id: int, nom: string, pseudoId: ?string}>
+     */
+    function getPlateformesInscription(): array
+    {
+        $rows = $this->em->getConnection()->executeQuery(
+            'SELECT p.id, p.pseudo_id,
+                    COALESCE(NULLIF(TRIM(ph.nom_officiel), \'\'), NULLIF(TRIM(p.pseudo_id), \'\'), \'Plateforme sans nom\') AS nom_officiel
+             FROM plateforme p
+             INNER JOIN plateforme_historique ph ON ph.id = (
+                 SELECT ph2.id FROM plateforme_historique ph2
+                 WHERE ph2.plateforme_id = p.id
+                 ORDER BY ph2.annee DESC, ph2.id DESC
+                 LIMIT 1
+             )
+             ORDER BY nom_officiel ASC, p.id ASC'
+        )->fetchAllAssociative();
+
+        return array_map(static fn(array $row): array => [
+            'id' => (int) $row['id'],
+            'nom' => $row['nom_officiel'],
+            'pseudoId' => $row['pseudo_id'],
+        ], $rows);
+    }
+
+    /**
      * Les données publiques sont mises en cache pendant une heure.
      * Les plateformes locales sont renvoyées sous forme de tableaux normalisés.
      *

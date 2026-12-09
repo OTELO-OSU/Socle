@@ -8,6 +8,23 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class PlateformePubliqueControllerTest extends WebTestCase
 {
+    public function testPlateformesPourInscription(): void
+    {
+        $client = static::createClient();
+        $plateformes = $this->createMock(PlateformeService::class);
+        $plateformes->expects(self::once())->method('getPlateformesInscription')
+            ->willReturn([['id' => 42, 'nom' => 'Brouillon', 'pseudoId' => null]]);
+        static::getContainer()->set(PlateformeService::class, $plateformes);
+
+        $client->request('GET', '/api/plateforme/inscription');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            ['plateformes' => [['id' => 42, 'nom' => 'Brouillon', 'pseudoId' => null]]],
+            json_decode($client->getResponse()->getContent(), true)
+        );
+    }
+
     public static function parametresLocaux(): iterable
     {
         yield 'absent' => ['', false];

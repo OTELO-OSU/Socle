@@ -60,6 +60,12 @@ final class PlateformeController extends AbstractController
         return $this->json($plateformes, 200, [], ['groups' => ['plateforme:list:publique']]);
     }
 
+    #[Route('/plateforme/inscription', methods: ['GET'])]
+    public function getPlateformesInscription(): Response
+    {
+        return $this->json(['plateformes' => $this->plateformeService->getPlateformesInscription()]);
+    }
+
     #[Route('/plateforme/{id}', methods: ['DELETE'], requirements: ['id' => '\\d+'])]
     public function supprPlateforme(int $id): Response
     {
