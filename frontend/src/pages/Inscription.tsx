@@ -17,7 +17,7 @@ export default function Inscription() {
     const [nomErrorMessage, setNomErrorMessage] = useState('');
     const [emailError, setEmailError] = useState(false);
     const [emailErrorMessage, setEmailErrorMessage] = useState('');
-    const [unite, setUnite] = useState('');
+    const [unite, setUnite] = useState<number | null>(null);
     const [uniteError, setUniteError] = useState(false);
     const [uniteErrorMessage, setUniteErrorMessage] = useState('');
     const [plateforme, setPlateforme] = useState<number | null>(null);
@@ -92,7 +92,7 @@ export default function Inscription() {
         const prenom = data.get('prenom') as string;
         const nom = data.get('nom') as string;
         const selectedRole = parseInt(data.get('role') as string);
-        const selectedUnite = parseInt(data.get('unite') as string);
+        const selectedUnite = unite;
         const selectedPlateforme = data.get('plateforme') as string;
 
         let hasError = false;
@@ -135,7 +135,7 @@ export default function Inscription() {
             setPlateformeErrorMessage('');
         }
 
-        if (!selectedUnite) {
+        if (selectedUnite === null) {
             setUniteError(true);
             setUniteErrorMessage('Unité requise');
             hasError = true;
@@ -192,7 +192,7 @@ export default function Inscription() {
             }
         }
 
-        if (hasError) {
+        if (hasError || selectedUnite === null) {
             return;
         }
 
@@ -303,17 +303,23 @@ export default function Inscription() {
                             color={emailError ? 'error' : 'primary'}
                         />
                     </FormControl>
-                    <FormControl fullWidth error={uniteError}>
-                        <InputLabel id="unite-label">Unité</InputLabel>
-                        <Select label="Unité" labelId="unite-label" id="unite" value={unite} onChange={(e) => setUnite(e.target.value)} name="unite">
-                            {dictionnaireContext?.unite.map((unite) => (
-                                <MenuItem key={unite.id} value={unite.id}>
-                                    {formatUniteLabel(unite)}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                        <FormHelperText>{uniteErrorMessage}</FormHelperText>
-                    </FormControl>
+                    <Autocomplete
+                        id="unite"
+                        options={dictionnaireContext.unite}
+                        getOptionLabel={formatUniteLabel}
+                        isOptionEqualToValue={(option, value) => option.id === value.id}
+                        value={dictionnaireContext.unite.find((option) => option.id === unite) ?? null}
+                        onChange={(_, selected) => {
+                            setUnite(selected?.id ?? null);
+                            if (selected) {
+                                setUniteError(false);
+                                setUniteErrorMessage('');
+                            }
+                        }}
+                        renderInput={(params) => (
+                            <TextField {...params} label="Unité" error={uniteError} helperText={uniteErrorMessage} />
+                        )}
+                    />
                     <FormControl fullWidth error={roleError}>
                         <InputLabel id="role-label">Rôle</InputLabel>
                         <Select label="Rôle" labelId="role-label" id="role" value={role} onChange={(e) => setRole(e.target.value)} name="role">
