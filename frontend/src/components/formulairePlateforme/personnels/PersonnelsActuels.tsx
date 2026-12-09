@@ -627,9 +627,6 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, onRe
                 {
                     personnel.quotite !== null && <Chip label={`${personnel.quotite}%`} size="small" />
                 }
-                {canClassifyPersonnel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) ? (
-                    <Chip color="info" label={typePersonnelLabel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant)} size="small" />
-                ) : null}
                 {estResponsableScientifique && <Chip sx={{ bgcolor: COULEUR_RESPONSABLE_SCIENTIFIQUE }} label="Responsable scientifique" size="small" />}
                 {estResponsableTechnique && <Chip sx={{ bgcolor: COULEUR_RESPONSABLE_TECHNIQUE }} label="Responsable technique" size="small" />}
             </Box >
