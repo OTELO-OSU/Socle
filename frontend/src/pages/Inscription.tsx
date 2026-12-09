@@ -1,4 +1,4 @@
-import { Autocomplete, Box, Button, Card, FormControl, FormHelperText, FormLabel, InputLabel, Link, MenuItem, Select, Stack, TextField, Typography } from "@mui/material";
+import { Autocomplete, Box, Button, Card, FormControl, FormHelperText, FormLabel, IconButton, InputAdornment, InputLabel, Link, MenuItem, Select, Stack, TextField, Typography } from "@mui/material";
 import { useContext, useEffect, useMemo, useState } from "react";
 import type { AxiosError } from "axios";
 import { SnackbarContext } from "../context/snackbarContext";
@@ -8,6 +8,7 @@ import { inscription, inscriptionSsMdp } from "../services/authService";
 import { DictionnaireContext } from "../context/dictionnaireContext";
 import { formatUniteLabel } from "../services/formatLabelService";
 import { fetchPlateformePublique } from "../services/plateformeService";
+import { Visibility, VisibilityOff } from "@mui/icons-material";
 
 export default function Inscription() {
     const [prenomError, setPrenomError] = useState(false);
@@ -30,6 +31,8 @@ export default function Inscription() {
     const [mdpErrorMessage, setMdpErrorMessage] = useState('');
     const [confirmMdpError, setConfirmMdpError] = useState(false);
     const [confirmMdpErrorMessage, setConfirmMdpErrorMessage] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const snackbarContext = useContext(SnackbarContext);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
@@ -336,13 +339,30 @@ export default function Inscription() {
                                     helperText={mdpErrorMessage}
                                     name="mdp"
                                     placeholder="••••••"
-                                    type="password"
+                                    type={showPassword ? "text" : "password"}
                                     id="mdp"
                                     autoComplete="new-password"
                                     required
                                     fullWidth
                                     variant="outlined"
                                     color={mdpError ? 'error' : 'primary'}
+                                    slotProps={{
+                                        input: {
+                                            endAdornment: (
+                                                <InputAdornment position="end">
+                                                    <IconButton
+                                                        aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                                                        aria-pressed={showPassword}
+                                                        onClick={() => setShowPassword((visible) => !visible)}
+                                                        onMouseDown={(event) => event.preventDefault()}
+                                                        edge="end"
+                                                    >
+                                                        {showPassword ? <VisibilityOff /> : <Visibility />}
+                                                    </IconButton>
+                                                </InputAdornment>
+                                            ),
+                                        },
+                                    }}
                                 />
                                 <FormHelperText>Au moins 8 caractères, dont un symbole (ex. !, ?, #).</FormHelperText>
                             </FormControl>
@@ -353,13 +373,30 @@ export default function Inscription() {
                                     helperText={confirmMdpErrorMessage}
                                     name="confirmMdp"
                                     placeholder="••••••"
-                                    type="password"
+                                    type={showConfirmPassword ? "text" : "password"}
                                     id="confirmMdp"
                                     autoComplete="new-password"
                                     required
                                     fullWidth
                                     variant="outlined"
                                     color={confirmMdpError ? 'error' : 'primary'}
+                                    slotProps={{
+                                        input: {
+                                            endAdornment: (
+                                                <InputAdornment position="end">
+                                                    <IconButton
+                                                        aria-label={showConfirmPassword ? "Masquer la confirmation du mot de passe" : "Afficher la confirmation du mot de passe"}
+                                                        aria-pressed={showConfirmPassword}
+                                                        onClick={() => setShowConfirmPassword((visible) => !visible)}
+                                                        onMouseDown={(event) => event.preventDefault()}
+                                                        edge="end"
+                                                    >
+                                                        {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
+                                                    </IconButton>
+                                                </InputAdornment>
+                                            ),
+                                        },
+                                    }}
                                 />
                             </FormControl></>}
                     {

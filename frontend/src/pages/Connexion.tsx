@@ -1,7 +1,7 @@
-import { Box, Button, Card, Divider, FormControl, FormLabel, Link, TextField, Typography } from "@mui/material";
+import { Box, Button, Card, Divider, FormControl, FormLabel, IconButton, InputAdornment, Link, TextField, Typography } from "@mui/material";
 import { useContext, useState } from "react";
 import MdpOublie from "../components/MdpOublie";
-import { AccountBalance } from "@mui/icons-material";
+import { AccountBalance, Visibility, VisibilityOff } from "@mui/icons-material";
 import { AuthContext } from "../context/authContext";
 import type { AxiosError } from "axios";
 import { SnackbarContext } from "../context/snackbarContext";
@@ -14,6 +14,7 @@ export default function Connexion() {
     const [emailErrorMessage, setEmailErrorMessage] = useState('');
     const [passwordError, setPasswordError] = useState(false);
     const [passwordErrorMessage, setPasswordErrorMessage] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [open, setOpen] = useState(false);
     const authContext = useContext(AuthContext);
     const snackbarContext = useContext(SnackbarContext);
@@ -168,13 +169,30 @@ export default function Connexion() {
                             helperText={passwordErrorMessage}
                             name="password"
                             placeholder="••••••"
-                            type="password"
+                            type={showPassword ? "text" : "password"}
                             id="password"
                             autoComplete="current-password"
                             required
                             fullWidth
                             variant="outlined"
                             color={passwordError ? 'error' : 'primary'}
+                            slotProps={{
+                                input: {
+                                    endAdornment: (
+                                        <InputAdornment position="end">
+                                            <IconButton
+                                                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                                                aria-pressed={showPassword}
+                                                onClick={() => setShowPassword((visible) => !visible)}
+                                                onMouseDown={(event) => event.preventDefault()}
+                                                edge="end"
+                                            >
+                                                {showPassword ? <VisibilityOff /> : <Visibility />}
+                                            </IconButton>
+                                        </InputAdornment>
+                                    ),
+                                },
+                            }}
                         />
                     </FormControl>
                     <MdpOublie open={open} handleClose={handleClose} />
