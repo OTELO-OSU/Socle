@@ -29,6 +29,35 @@ const PERSONNELS_FIELD_NAME = "personnels";
 const COULEUR_RESPONSABLE_SCIENTIFIQUE = "#ede7f6";
 const COULEUR_RESPONSABLE_TECHNIQUE = "#e8f5e9";
 
+function getMissingMandatoryFields(agent: Agent, isCDD: boolean): string[] {
+    const missingFields: string[] = [];
+
+    if (!agent.nom?.trim()) missingFields.push("Nom");
+    if (!agent.prenom?.trim()) missingFields.push("Prénom");
+    if (!agent.email?.trim()) missingFields.push("Email");
+    if (agent.employeur_id === null || agent.employeur_id === undefined) missingFields.push("Employeur");
+    if (agent.unite_id === null || agent.unite_id === undefined) missingFields.push("Unité");
+    if (agent.type_contrat_id === null || agent.type_contrat_id === undefined) {
+        missingFields.push("Type de contrat");
+    } else if (isCDD) {
+        if (agent.doctorant !== true && agent.doctorant !== false) {
+            missingFields.push("Doctorant");
+        } else if (agent.doctorant) {
+            if (agent.universite_rattachement_id === null || agent.universite_rattachement_id === undefined) {
+                missingFields.push("Université de rattachement");
+            }
+        } else {
+            if (agent.corps_id === null || agent.corps_id === undefined) missingFields.push("Corps");
+            if (agent.grade_id === null || agent.grade_id === undefined) missingFields.push("Grade");
+        }
+    } else {
+        if (agent.corps_id === null || agent.corps_id === undefined) missingFields.push("Corps");
+        if (agent.grade_id === null || agent.grade_id === undefined) missingFields.push("Grade");
+    }
+
+    return missingFields;
+}
+
 type DialogAjoutPersonnelProps = {
     onAdd: (personnel: PersonnelActuelFormValue) => void;
 };
@@ -400,6 +429,8 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, onRe
     const typeContrat = plateformeDictionnaire?.types_contrat?.[String(personnel.utilisateur.type_contrat_id)]
         ?? dictionnaireContext?.typeContrat.find(t => t.id === personnel.utilisateur.type_contrat_id)
         ?? null;
+    const missingMandatoryFields = getMissingMandatoryFields(personnel.utilisateur, typeContrat?.nom === "CDD");
+    const classificationImpossible = !canClassifyPersonnel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant);
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [newQuotite, setNewQuotite] = useState<number | null>(personnel.quotite);
@@ -602,7 +633,13 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, onRe
                 {estResponsableScientifique && <Chip sx={{ bgcolor: COULEUR_RESPONSABLE_SCIENTIFIQUE }} label="Responsable scientifique" size="small" />}
                 {estResponsableTechnique && <Chip sx={{ bgcolor: COULEUR_RESPONSABLE_TECHNIQUE }} label="Responsable technique" size="small" />}
             </Box >
-            {!canClassifyPersonnel(corps?.acronyme, typeContrat?.nom, personnel.utilisateur.doctorant) && (
+            {missingMandatoryFields.length > 0 && (
+                <Alert severity="warning" sx={{ flexBasis: "100%", order: 1, py: 0.25 }}>
+                    <AlertTitle sx={{ mb: 0, fontWeight: 800 }}>Informations obligatoires manquantes</AlertTitle>
+                    À compléter : {missingMandatoryFields.join(", ")}.
+                </Alert>
+            )}
+            {classificationImpossible && missingMandatoryFields.length === 0 && (
                 <Alert
                     severity="error"
                     variant="filled"
