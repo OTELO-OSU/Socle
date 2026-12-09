@@ -31,7 +31,7 @@ class UtilisateurInscriptionDTO
     public ?int $unite_id = null;
 
     #[NotBlank(groups: ['basic'], message: 'Le mot de passe est obligatoire')]
-    #[NotCompromisedPassword(groups: ['basic'], message: 'Le mot de passe a été compromis dans une fuite de données. Veuillez en choisir un autre.')]
+    #[NotCompromisedPassword(groups: ['basic'], message: 'Le mot de passe n\'est pas assez complexe. Veuillez en choisir un autre.')]
     public ?string $mdp = null;
 
     public ?bool $directeur_unite_demande = null;
