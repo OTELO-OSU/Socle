@@ -22,6 +22,28 @@ class AuthControllerTest extends WebTestCase
     private \Symfony\Bundle\FrameworkBundle\KernelBrowser $client;
     private EntityManagerInterface $em;
 
+    private function requestConnexionFede(array $headers): void
+    {
+        $serverFedeActive = $_SERVER['FEDE_ACTIVE'] ?? null;
+        $envFedeActive = $_ENV['FEDE_ACTIVE'] ?? null;
+        $_SERVER['FEDE_ACTIVE'] = $_ENV['FEDE_ACTIVE'] = 'true';
+
+        try {
+            $this->client->request('GET', '/api/connexionFede', [], [], $headers);
+        } finally {
+            if ($serverFedeActive === null) {
+                unset($_SERVER['FEDE_ACTIVE']);
+            } else {
+                $_SERVER['FEDE_ACTIVE'] = $serverFedeActive;
+            }
+            if ($envFedeActive === null) {
+                unset($_ENV['FEDE_ACTIVE']);
+            } else {
+                $_ENV['FEDE_ACTIVE'] = $envFedeActive;
+            }
+        }
+    }
+
     private function assertVerificationEmailSentTo(string $recipient): void
     {
         self::assertEmailCount(1);
@@ -618,12 +640,8 @@ class AuthControllerTest extends WebTestCase
     {
         $client = $this->client;
 
-        $client->request(
-            'GET',
-            '/api/connexionFede',
-            [],
-            [],
-            ["CONTENT_TYPE" => "application/json", "HTTP_MAIL" => "utilisateur.inexistant@example.com", "HTTP_GIVENNAME" => "Test", "HTTP_SN" => "User"],
+        $this->requestConnexionFede(
+            ["CONTENT_TYPE" => "application/json", "HTTP_MAIL" => "utilisateur.inexistant@example.com", "HTTP_GIVENNAME" => "Test", "HTTP_SN" => "User"]
         );
 
         $this->assertResponseStatusCodeSame(302);
@@ -640,12 +658,8 @@ class AuthControllerTest extends WebTestCase
     {
         $client = $this->client;
 
-        $client->request(
-            'GET',
-            '/api/connexionFede',
-            [],
-            [],
-            ["CONTENT_TYPE" => "application/json", "HTTP_MAIL" => "test@example.com", "HTTP_GIVENNAME" => "Test", "HTTP_SN" => "User"],
+        $this->requestConnexionFede(
+            ["CONTENT_TYPE" => "application/json", "HTTP_MAIL" => "test@example.com", "HTTP_GIVENNAME" => "Test", "HTTP_SN" => "User"]
         );
 
         $this->assertResponseStatusCodeSame(302);

@@ -670,7 +670,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nom officiel de la plateforme est requis.",
+            "Présentation: Le nom officiel de la plateforme est requis.",
             $data['messageArray'][0]
         );
 
@@ -690,7 +690,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nom officiel de la plateforme est requis.",
+            "Présentation: Le nom officiel de la plateforme est requis.",
             $data['messageArray'][0]
         );
 
@@ -750,7 +750,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le site web de la plateforme est requis.",
+            "Présentation: Le site web de la plateforme est requis.",
             $data['messageArray'][0]
         );
 
@@ -810,7 +810,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La ville de la plateforme est requise.",
+            "Présentation: La ville de la plateforme est requise.",
             $data['messageArray'][0]
         );
 
@@ -870,7 +870,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le laboratoire opérateur de la plateforme est requis.",
+            "Présentation: Le laboratoire opérateur de la plateforme est requis.",
             $data['messageArray'][0]
         );
 
@@ -930,7 +930,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Au moins une tutelle principale de la plateforme est requise.",
+            "Présentation: Au moins une tutelle principale de la plateforme est requise.",
             $data['messageArray'][0]
         );
 
@@ -990,7 +990,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La latitude de la plateforme est requise.",
+            "Présentation: La latitude de la plateforme est requise.",
             $data['messageArray'][0]
         );
 
@@ -1050,7 +1050,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La longitude de la plateforme est requise.",
+            "Présentation: La longitude de la plateforme est requise.",
             $data['messageArray'][0]
         );
 
@@ -1110,7 +1110,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "L'espace de bureau de la plateforme est requis.",
+            "Présentation: L'espace de bureau de la plateforme est requis.",
             $data['messageArray'][0]
         );
 
@@ -1170,7 +1170,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "L'espace de laboratoire de la plateforme est requis.",
+            "Présentation: L'espace de laboratoire de la plateforme est requis.",
             $data['messageArray'][0]
         );
 
@@ -1270,7 +1270,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "L'employeur du poste futur est requis.",
+            "Personnels > Futurs: L'employeur du poste futur est requis.",
             $data['messageArray'][0]
         );
 
@@ -1290,7 +1290,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "L'employeur du poste futur est requis.",
+            "Personnels > Futurs: L'employeur du poste futur est requis.",
             $data['messageArray'][0]
         );
 
@@ -1330,7 +1330,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La modalité de recrutement du poste futur est requise.",
+            "Personnels > Futurs: La modalité de recrutement du poste futur est requise.",
             $data['messageArray'][0]
         );
 
@@ -1350,7 +1350,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La modalité de recrutement du poste futur est requise.",
+            "Personnels > Futurs: La modalité de recrutement du poste futur est requise.",
             $data['messageArray'][0]
         );
 
@@ -1390,7 +1390,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le corps du poste futur est requis.",
+            "Personnels > Futurs: Le corps du poste futur est requis.",
             $data['messageArray'][0]
         );
 
@@ -1410,7 +1410,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le corps du poste futur est requis.",
+            "Personnels > Futurs: Le corps du poste futur est requis.",
             $data['messageArray'][0]
         );
 
@@ -1450,7 +1450,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Au moins une BAP est requise pour le poste futur.",
+            "Personnels > Futurs: Au moins une BAP est requise pour le poste futur.",
             $data['messageArray'][0]
         );
 
@@ -1470,7 +1470,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Au moins une BAP est requise pour le poste futur.",
+            "Personnels > Futurs: Au moins une BAP est requise pour le poste futur.",
             $data['messageArray'][0]
         );
 
@@ -1510,7 +1510,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Au moins un emploi type est requis pour le poste futur.",
+            "Personnels > Futurs: Au moins un emploi type est requis pour le poste futur.",
             $data['messageArray'][0]
         );
 
@@ -1530,7 +1530,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Au moins un emploi type est requis pour le poste futur.",
+            "Personnels > Futurs: Au moins un emploi type est requis pour le poste futur.",
             $data['messageArray'][0]
         );
 
@@ -1570,7 +1570,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La quotité pour le poste futur est requise.",
+            "Personnels > Futurs: La quotité pour le poste futur est requise.",
             $data['messageArray'][0]
         );
 
@@ -1590,7 +1590,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La quotité pour le poste futur est requise.",
+            "Personnels > Futurs: La quotité pour le poste futur est requise.",
             $data['messageArray'][0]
         );
 
@@ -1630,7 +1630,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le rang (numérateur) du poste futur est requis.",
+            "Personnels > Futurs: Le rang (numérateur) du poste futur est requis.",
             $data['messageArray'][0]
         );
 
@@ -1650,7 +1650,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le rang (numérateur) du poste futur est requis.",
+            "Personnels > Futurs: Le rang (numérateur) du poste futur est requis.",
             $data['messageArray'][0]
         );
 
@@ -1690,7 +1690,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le rang (dénominateur) du poste futur est requis.",
+            "Personnels > Futurs: Le rang (dénominateur) du poste futur est requis.",
             $data['messageArray'][0]
         );
 
@@ -1710,7 +1710,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le rang (dénominateur) du poste futur est requis.",
+            "Personnels > Futurs: Le rang (dénominateur) du poste futur est requis.",
             $data['messageArray'][0]
         );
 
@@ -1770,7 +1770,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nombre d'étudiants de la plateforme est requis.",
+            "Personnels > Actuels: Le nombre d'étudiants de la plateforme est requis.",
             $data['messageArray'][0]
         );
 
@@ -1830,7 +1830,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nombre d'apprentis alternants de la plateforme est requis.",
+            "Personnels > Actuels: Le nombre d'apprentis alternants de la plateforme est requis.",
             $data['messageArray'][0]
         );
 
@@ -1870,7 +1870,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nom de l'équipement est requis.",
+            "Equipements > Actuels: Le nom de l'équipement est requis.",
             $data['messageArray'][0]
         );
 
@@ -1890,7 +1890,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nom de l'équipement est requis.",
+            "Equipements > Actuels: Le nom de l'équipement est requis.",
             $data['messageArray'][0]
         );
 
@@ -1930,7 +1930,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nombre de l'équipement est requis.",
+            "Equipements > Actuels: Le nombre de l'équipement est requis.",
             $data['messageArray'][0]
         );
 
@@ -1950,7 +1950,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nombre de l'équipement est requis.",
+            "Equipements > Actuels: Le nombre de l'équipement est requis.",
             $data['messageArray'][0]
         );
 
@@ -2010,7 +2010,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "L'année d'acquisition de l'équipement est requise.",
+            "Equipements > Actuels: L'année d'acquisition de l'équipement est requise.",
             $data['messageArray'][0]
         );
 
@@ -2070,7 +2070,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le coût de l'équipement est requis.",
+            "Equipements > Actuels: Le coût de l'équipement est requis.",
             $data['messageArray'][0]
         );
 
@@ -2130,7 +2130,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La valeur de remplacement de l'équipement est requise.",
+            "Equipements > Actuels: La valeur de remplacement de l'équipement est requise.",
             $data['messageArray'][0]
         );
 
@@ -2190,7 +2190,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La durée d'utilisation de l'équipement est requise.",
+            "Equipements > Actuels: La durée d'utilisation de l'équipement est requise.",
             $data['messageArray'][0]
         );
 
@@ -2250,7 +2250,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La source de financement de l'équipement est requise.",
+            "Equipements > Actuels: La source de financement de l'équipement Instrument Test est requise.",
             $data['messageArray'][0]
         );
 
@@ -2290,7 +2290,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de financement de l\'équipement est requis.',
+            'Equipements > Actuels: Le taux de financement de l\'équipement Instrument Test est requis.',
             $data['messageArray'][0]
         );
 
@@ -2310,7 +2310,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de financement de l\'équipement est requis.',
+            'Equipements > Actuels: Le taux de financement de l\'équipement Instrument Test est requis.',
             $data['messageArray'][0]
         );
 
@@ -2350,7 +2350,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le financeur de l\'équipement est requis.',
+            'Equipements > Actuels: Le financeur de l\'équipement Instrument Test est requis.',
             $data['messageArray'][0]
         );
 
@@ -2370,7 +2370,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le financeur de l\'équipement est requis.',
+            'Equipements > Actuels: Le financeur de l\'équipement Instrument Test est requis.',
             $data['messageArray'][0]
         );
 
@@ -2430,7 +2430,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'La somme des pourcentages de source de financement doit être égale à 100%.',
+            'Equipements > Actuels: La somme des taux de source de financement de l\'équipement Instrument Test doit être égale à 100%.',
             $data['messageArray'][0]
         );
 
@@ -2470,7 +2470,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nom de l'équipement est requis.",
+            "Equipements > Futurs: Le nom de l'équipement est requis.",
             $data['messageArray'][0]
         );
 
@@ -2490,7 +2490,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nom de l'équipement est requis.",
+            "Equipements > Futurs: Le nom de l'équipement est requis.",
             $data['messageArray'][0]
         );
 
@@ -2530,7 +2530,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nombre de l'équipement est requis.",
+            "Equipements > Futurs: Le nombre de l'équipement est requis.",
             $data['messageArray'][0]
         );
 
@@ -2550,7 +2550,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le nombre de l'équipement est requis.",
+            "Equipements > Futurs: Le nombre de l'équipement est requis.",
             $data['messageArray'][0]
         );
 
@@ -2610,7 +2610,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "L'année d'achat envisagée de l'équipement est requise.",
+            "Equipements > Futurs: L'année d'achat envisagée de l'équipement est requise.",
             $data['messageArray'][0]
         );
 
@@ -2670,7 +2670,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "Le coût de l'équipement est requis.",
+            "Equipements > Futurs: Le coût de l'équipement est requis.",
             $data['messageArray'][0]
         );
 
@@ -2730,7 +2730,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            "La source de financement de l'équipement est requise.",
+            "Equipements > Futurs: La source de financement de l'équipement Instrument Test est requise.",
             $data['messageArray'][0]
         );
 
@@ -2770,7 +2770,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de financement de l\'équipement est requis.',
+            'Equipements > Futurs: Le taux de financement de l\'équipement Instrument Test est requis.',
             $data['messageArray'][0]
         );
 
@@ -2790,7 +2790,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de financement de l\'équipement est requis.',
+            'Equipements > Futurs: Le taux de financement de l\'équipement Instrument Test est requis.',
             $data['messageArray'][0]
         );
 
@@ -2830,7 +2830,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le financeur de l\'équipement est requis.',
+            'Equipements > Futurs: Le financeur de l\'équipement Instrument Test est requis.',
             $data['messageArray'][0]
         );
 
@@ -2850,7 +2850,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le financeur de l\'équipement est requis.',
+            'Equipements > Futurs: Le financeur de l\'équipement Instrument Test est requis.',
             $data['messageArray'][0]
         );
 
@@ -2910,7 +2910,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'La somme des pourcentages de source de financement doit être égale à 100%.',
+            'Equipements > Futurs: La somme des taux de source de financement de l\'équipement Instrument Test doit être égale à 100%.',
             $data['messageArray'][0]
         );
 
@@ -2970,7 +2970,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le coût des matériels et consommables de la plateforme est requis.',
+            'Fonctionnement > Coûts: Le coût des matériels et consommables de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3030,7 +3030,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le coût des contrats d\'entretien de la plateforme est requis.',
+            'Fonctionnement > Coûts: Le coût des contrats d\'entretien de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3090,7 +3090,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le coût des études et prestations de la plateforme est requis.',
+            'Fonctionnement > Coûts: Le coût des études et prestations de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3150,7 +3150,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le coût des fluides et énergies de la plateforme est requis.',
+            'Fonctionnement > Coûts: Le coût des fluides et énergies de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3210,7 +3210,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le coût des missions et frais généraux de la plateforme est requis.',
+            'Fonctionnement > Coûts: Le coût des missions et frais généraux de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3270,7 +3270,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'La méthode de détermination du tarif de la plateforme est requise.',
+            'Fonctionnement > Coûts: La méthode de détermination du tarif de la plateforme est requise.',
             $data['messageArray'][0]
         );
 
@@ -3330,7 +3330,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution des tutelle de la plateforme est requis.',
+            'Fonctionnement > Ressources: Le taux de contribution des tutelle de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3370,7 +3370,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution des tutelle doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution des tutelle doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3390,7 +3390,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution des tutelle doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution des tutelle doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3450,7 +3450,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du fond public de la plateforme est requis.',
+            'Fonctionnement > Ressources: Le taux de contribution du fond public de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3490,7 +3490,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du fond public de la plateforme doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution du fond public de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3510,7 +3510,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du fond public de la plateforme doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution du fond public de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3570,7 +3570,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du fond privé de la plateforme est requis.',
+            'Fonctionnement > Ressources: Le taux de contribution du fond privé de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3610,7 +3610,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du fond privé de la plateforme doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution du fond privé de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3630,7 +3630,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du fond privé de la plateforme doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution du fond privé de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3690,7 +3690,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du crédit de la plateforme est requis.',
+            'Fonctionnement > Ressources: Le taux de contribution du crédit de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3730,7 +3730,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du crédit de la plateforme doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution du crédit de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3750,7 +3750,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du crédit de la plateforme doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution du crédit de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3810,7 +3810,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du projet de recherche de la plateforme est requis.',
+            'Fonctionnement > Ressources: Le taux de contribution du projet de recherche de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3850,7 +3850,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du projet de recherche de la plateforme doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution du projet de recherche de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3870,7 +3870,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution du projet de recherche de la plateforme doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution du projet de recherche de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3930,7 +3930,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution des structures PIA de la plateforme est requis.',
+            'Fonctionnement > Ressources: Le taux de contribution des structures PIA de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -3970,7 +3970,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution des structures PIA de la plateforme doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution des structures PIA de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -3990,7 +3990,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution des structures PIA de la plateforme doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution des structures PIA de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -4050,7 +4050,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'La somme des pourcentages de contribution doit être égale à 100%.',
+            'Fonctionnement > Ressources: La somme des pourcentages de contribution doit être égale à 100%.',
             $data['messageArray'][0]
         );
 
@@ -4152,7 +4152,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution des tutelles est requis.',
+            'Fonctionnement > Ressources: Le taux de contribution des tutelles est requis.',
             $data['messageArray'][0]
         );
 
@@ -4172,7 +4172,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution des tutelles est requis.',
+            'Fonctionnement > Ressources: Le taux de contribution des tutelles est requis.',
             $data['messageArray'][0]
         );
 
@@ -4212,7 +4212,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'La tutelle est requise.',
+            'Fonctionnement > Ressources: La tutelle est requise.',
             $data['messageArray'][0]
         );
 
@@ -4232,7 +4232,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'La tutelle est requise.',
+            'Fonctionnement > Ressources: La tutelle est requise.',
             $data['messageArray'][0]
         );
 
@@ -4272,7 +4272,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution de la tutelle est requis.',
+            'Fonctionnement > Ressources: Le taux de contribution de la tutelle est requis.',
             $data['messageArray'][0]
         );
 
@@ -4292,7 +4292,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution de la tutelle est requis.',
+            'Fonctionnement > Ressources: Le taux de contribution de la tutelle est requis.',
             $data['messageArray'][0]
         );
 
@@ -4332,7 +4332,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution de la tutelle doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution de la tutelle doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -4352,7 +4352,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de contribution de la tutelle doit être compris entre 0 et 100.',
+            'Fonctionnement > Ressources: Le taux de contribution de la tutelle doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -4412,7 +4412,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le statut de labellisation qualité de la plateforme est requis.',
+            'Activités > Accesibilité: Le statut de labellisation qualité de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -4472,7 +4472,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le statut de procédure transparente de la plateforme est requis.',
+            'Activités > Accesibilité: Le statut de procédure transparente de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -4532,7 +4532,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le statut de procédure transparente pour les prestations extérieures de la plateforme est requis.',
+            'Activités > Accesibilité: Le statut de procédure transparente pour les prestations extérieures de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -4592,7 +4592,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'accueil international de la plateforme est requis.',
+            'Activités > Accesibilité: Le taux d\'accueil international de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -4632,7 +4632,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'accueil international de la plateforme doit être compris entre 0 et 100.',
+            'Activités > Accesibilité: Le taux d\'accueil international de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -4652,7 +4652,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'accueil international de la plateforme doit être compris entre 0 et 100.',
+            'Activités > Accesibilité: Le taux d\'accueil international de la plateforme doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -4712,7 +4712,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 24 heures sur 24 est requis.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 24 heures sur 24 est requis.',
             $data['messageArray'][0]
         );
 
@@ -4752,7 +4752,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 24 heures sur 24 doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 24 heures sur 24 doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -4772,7 +4772,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 24 heures sur 24 doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 24 heures sur 24 doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -4832,7 +4832,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 12 heures sur 24 est requis.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 12 heures sur 24 est requis.',
             $data['messageArray'][0]
         );
 
@@ -4872,7 +4872,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 12 heures sur 24 doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 12 heures sur 24 doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -4892,7 +4892,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 12 heures sur 24 doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 7 jours sur 7, 12 heures sur 24 doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -4952,7 +4952,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 24 heures sur 24 est requis.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 24 heures sur 24 est requis.',
             $data['messageArray'][0]
         );
 
@@ -4992,7 +4992,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 24 heures sur 24 doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 24 heures sur 24 doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5012,7 +5012,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 24 heures sur 24 doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 24 heures sur 24 doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5072,7 +5072,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 12 heures sur 24 est requis.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 12 heures sur 24 est requis.',
             $data['messageArray'][0]
         );
 
@@ -5112,7 +5112,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 12 heures sur 24 doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 12 heures sur 24 doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5132,7 +5132,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 12 heures sur 24 doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux de fonctionnement de la plateforme sur le modèle 5 jours sur 7, 12 heures sur 24 doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5192,7 +5192,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'La somme des pourcentages de modèles d\'utilisation doit être égale à 100%.',
+            'Activités > Utilisation: La somme des pourcentages de modèles d\'utilisation doit être égale à 100%.',
             $data['messageArray'][0]
         );
 
@@ -5252,7 +5252,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en fonctionnement est requis.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en fonctionnement est requis.',
             $data['messageArray'][0]
         );
 
@@ -5292,7 +5292,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en fonctionnement doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en fonctionnement doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5312,7 +5312,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en fonctionnement doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en fonctionnement doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5372,7 +5372,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en maintenance est requis.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en maintenance est requis.',
             $data['messageArray'][0]
         );
 
@@ -5412,7 +5412,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en maintenance doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en maintenance doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5432,7 +5432,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en maintenance doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en maintenance doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5492,7 +5492,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en développement est requis.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en développement est requis.',
             $data['messageArray'][0]
         );
 
@@ -5532,7 +5532,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en développement doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en développement doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5552,7 +5552,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en développement doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en développement doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5612,7 +5612,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en panne est requis.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en panne est requis.',
             $data['messageArray'][0]
         );
 
@@ -5652,7 +5652,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en panne doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en panne doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5672,7 +5672,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en panne doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en panne doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5732,7 +5732,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en temps mort est requis.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en temps mort est requis.',
             $data['messageArray'][0]
         );
 
@@ -5772,7 +5772,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en temps mort doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en temps mort doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5792,7 +5792,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme en temps mort doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme en temps mort doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5852,7 +5852,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'La somme des pourcentages de taux d\'utilisation doit être égale à 100%.',
+            'Activités > Utilisation: La somme des pourcentages de taux d\'utilisation doit être égale à 100%.',
             $data['messageArray'][0]
         );
 
@@ -5912,7 +5912,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par l\'équipe opérante est requis.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par l\'équipe opérante est requis.',
             $data['messageArray'][0]
         );
 
@@ -5952,7 +5952,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par l\'équipe opérante doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par l\'équipe opérante doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -5972,7 +5972,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par l\'équipe opérante doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par l\'équipe opérante doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -6032,7 +6032,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par la collaboration interne est requis.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par la collaboration interne est requis.',
             $data['messageArray'][0]
         );
 
@@ -6072,7 +6072,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par la collaboration interne doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par la collaboration interne doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -6092,7 +6092,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par la collaboration interne doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par la collaboration interne doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -6152,7 +6152,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par la collaboration externe est requis.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par la collaboration externe est requis.',
             $data['messageArray'][0]
         );
 
@@ -6192,7 +6192,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par la collaboration externe doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par la collaboration externe doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -6212,7 +6212,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par la collaboration externe doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par la collaboration externe doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -6272,7 +6272,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par la prestation de service est requis.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par la prestation de service est requis.',
             $data['messageArray'][0]
         );
 
@@ -6312,7 +6312,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par la prestation de service doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par la prestation de service doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -6332,7 +6332,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le taux d\'utilisation de la plateforme par la prestation de service doit être compris entre 0 et 100.',
+            'Activités > Utilisation: Le taux d\'utilisation de la plateforme par la prestation de service doit être compris entre 0 et 100.',
             $data['messageArray'][0]
         );
 
@@ -6392,7 +6392,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'La somme des pourcentages de taux d\'utilisation doit être égale à 100%.',
+            'Activités > Utilisation: La somme des pourcentages de taux d\'utilisation doit être égale à 100%.',
             $data['messageArray'][0]
         );
 
@@ -6452,7 +6452,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le statut de réalisation du bilan carbone global de la plateforme est requis.',
+            'Activités > Empreinte Carbone: Le statut de réalisation du bilan carbone global de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -6580,7 +6580,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone domicile-travail de la plateforme est requis si le bilan carbone global a été réalisé.',
+            'Activités > Empreinte Carbone: Le bilan carbone domicile-travail de la plateforme est requis si le bilan carbone global a été réalisé.',
             $data['messageArray'][0]
         );
 
@@ -6620,7 +6620,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone domicile-travail de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone domicile-travail de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -6640,7 +6640,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone domicile-travail de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone domicile-travail de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -6700,7 +6700,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone mission de la plateforme est requis si le bilan carbone global a été réalisé.',
+            'Activités > Empreinte Carbone: Le bilan carbone mission de la plateforme est requis si le bilan carbone global a été réalisé.',
             $data['messageArray'][0]
         );
 
@@ -6740,7 +6740,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone mission de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone mission de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -6760,7 +6760,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone mission de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone mission de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -6820,7 +6820,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone mission externe de la plateforme est requis si le bilan carbone global a été réalisé.',
+            'Activités > Empreinte Carbone: Le bilan carbone mission externe de la plateforme est requis si le bilan carbone global a été réalisé.',
             $data['messageArray'][0]
         );
 
@@ -6860,7 +6860,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone mission externe de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone mission externe de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -6880,7 +6880,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone mission externe de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone mission externe de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -6940,7 +6940,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone consommable de la plateforme est requis si le bilan carbone global a été réalisé.',
+            'Activités > Empreinte Carbone: Le bilan carbone consommable de la plateforme est requis si le bilan carbone global a été réalisé.',
             $data['messageArray'][0]
         );
 
@@ -6980,7 +6980,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone consommable de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone consommable de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7000,7 +7000,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone consommable de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone consommable de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7060,7 +7060,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone équipement de la plateforme est requis si le bilan carbone global a été réalisé.',
+            'Activités > Empreinte Carbone: Le bilan carbone équipement de la plateforme est requis si le bilan carbone global a été réalisé.',
             $data['messageArray'][0]
         );
 
@@ -7100,7 +7100,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone équipement de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone équipement de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7120,7 +7120,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone équipement de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone équipement de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7180,7 +7180,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone envoi d\'échantillon de la plateforme est requis si le bilan carbone global a été réalisé.',
+            'Activités > Empreinte Carbone: Le bilan carbone envoi d\'échantillon de la plateforme est requis si le bilan carbone global a été réalisé.',
             $data['messageArray'][0]
         );
 
@@ -7220,7 +7220,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone envoi d\'échantillon de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone envoi d\'échantillon de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7240,7 +7240,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone envoi d\'échantillon de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone envoi d\'échantillon de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7300,7 +7300,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone bâtiment de la plateforme est requis si le bilan carbone global a été réalisé.',
+            'Activités > Empreinte Carbone: Le bilan carbone bâtiment de la plateforme est requis si le bilan carbone global a été réalisé.',
             $data['messageArray'][0]
         );
 
@@ -7340,7 +7340,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone bâtiment de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone bâtiment de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7360,7 +7360,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone bâtiment de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone bâtiment de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7420,7 +7420,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone déchet de la plateforme est requis si le bilan carbone global a été réalisé.',
+            'Activités > Empreinte Carbone: Le bilan carbone déchet de la plateforme est requis si le bilan carbone global a été réalisé.',
             $data['messageArray'][0]
         );
 
@@ -7460,7 +7460,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone déchet de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone déchet de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7480,7 +7480,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le bilan carbone déchet de la plateforme doit être supérieur ou égal à 0.',
+            'Activités > Empreinte Carbone: Le bilan carbone déchet de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7540,7 +7540,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de l\'équipe opérante de la plateforme est requis.',
+            'Publications: Le nombre de publications de l\'équipe opérante de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -7580,7 +7580,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de l\'équipe opérante de la plateforme doit être supérieur ou égal à 0.',
+            'Publications: Le nombre de publications de l\'équipe opérante de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7600,7 +7600,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de l\'équipe opérante de la plateforme doit être supérieur ou égal à 0.',
+            'Publications: Le nombre de publications de l\'équipe opérante de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7660,7 +7660,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de collaboration interne de la plateforme est requis.',
+            'Publications: Le nombre de publications de collaboration interne de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -7700,7 +7700,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de collaboration interne de la plateforme doit être supérieur ou égal à 0.',
+            'Publications: Le nombre de publications de collaboration interne de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7720,7 +7720,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de collaboration interne de la plateforme doit être supérieur ou égal à 0.',
+            'Publications: Le nombre de publications de collaboration interne de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7780,7 +7780,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de collaboration externe de la plateforme est requis.',
+            'Publications: Le nombre de publications de collaboration externe de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -7820,7 +7820,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de collaboration externe de la plateforme doit être supérieur ou égal à 0.',
+            'Publications: Le nombre de publications de collaboration externe de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7840,7 +7840,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de collaboration externe de la plateforme doit être supérieur ou égal à 0.',
+            'Publications: Le nombre de publications de collaboration externe de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7900,7 +7900,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre d\'autre type de publication de la plateforme est requis.',
+            'Publications: Le nombre d\'autre type de publication de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -7940,7 +7940,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre d\'autre type de publication de la plateforme doit être supérieur ou égal à 0.',
+            'Publications: Le nombre d\'autre type de publication de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -7960,7 +7960,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre d\'autre type de publication de la plateforme doit être supérieur ou égal à 0.',
+            'Publications: Le nombre d\'autre type de publication de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -8020,7 +8020,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de thèse de la plateforme est requis.',
+            'Publications: Le nombre de publications de thèse de la plateforme est requis.',
             $data['messageArray'][0]
         );
 
@@ -8060,7 +8060,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de thèse de la plateforme doit être supérieur ou égal à 0.',
+            'Publications: Le nombre de publications de thèse de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
@@ -8080,7 +8080,7 @@ class PlateformeControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals(
-            'Le nombre de publications de thèse de la plateforme doit être supérieur ou égal à 0.',
+            'Publications: Le nombre de publications de thèse de la plateforme doit être supérieur ou égal à 0.',
             $data['messageArray'][0]
         );
 
