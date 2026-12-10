@@ -1,4 +1,4 @@
-import { Autocomplete, Box, Button, Card, FormControl, FormHelperText, FormLabel, IconButton, InputAdornment, InputLabel, Link, MenuItem, Select, Stack, TextField, Typography } from "@mui/material";
+import { Autocomplete, Box, Button, Card, Divider, FormControl, FormHelperText, FormLabel, IconButton, InputAdornment, InputLabel, Link, MenuItem, Select, Stack, TextField, Typography } from "@mui/material";
 import { useContext, useEffect, useMemo, useState } from "react";
 import type { AxiosError } from "axios";
 import { SnackbarContext } from "../context/snackbarContext";
@@ -8,7 +8,8 @@ import { inscription, inscriptionSsMdp } from "../services/authService";
 import { DictionnaireContext } from "../context/dictionnaireContext";
 import { formatUniteLabel } from "../services/formatLabelService";
 import { fetchPlateformesInscription } from "../services/plateformeService";
-import { Visibility, VisibilityOff } from "@mui/icons-material";
+import { AccountBalance, Visibility, VisibilityOff } from "@mui/icons-material";
+import { FEDE_ACTIVE } from "../utils/constante";
 
 export default function Inscription() {
     const [prenomError, setPrenomError] = useState(false);
@@ -242,7 +243,37 @@ export default function Inscription() {
             }}
         >
             <Card sx={{ p: 4, width: '100%', maxWidth: 500, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Typography variant="h4" component="h1" align="center">Inscription</Typography>
+                <Box sx={{ textAlign: 'center' }}>
+                    <Typography variant="h4" component="h1">Inscription</Typography>
+                    {FEDE_ACTIVE && (
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                            Créez votre compte avec votre établissement ou avec un compte.
+                        </Typography>
+                    )}
+                </Box>
+                {FEDE_ACTIVE && (
+                    <>
+                        <Button
+                            fullWidth
+                            size="large"
+                            variant="contained"
+                            onClick={() => window.location.href = "/loginCAS"}
+                            startIcon={<AccountBalance />}
+                            sx={{
+                                minHeight: 68,
+                                px: 2.5,
+                                fontSize: '1.1rem',
+                                fontWeight: 600,
+                                lineHeight: 1.4,
+                                textTransform: 'none',
+                                '& .MuiButton-startIcon svg': { fontSize: '1.5rem' },
+                            }}
+                        >
+                            S'inscrire avec votre établissement
+                        </Button>
+                        <Divider><Typography variant="body2" color="text.secondary">ou avec un compte</Typography></Divider>
+                    </>
+                )}
                 <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: 'flex', flexDirection: 'column', width: '100%', gap: 2 }}>
                     <Stack direction="row" spacing={2}>
                         <FormControl>
