@@ -2,6 +2,13 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
+    # Reverse proxies (Apache, nginx) dont on accepte l'en-tête X-Forwarded-For : sans cela, toutes les
+    # requêtes semblent venir de la passerelle Docker et les limites de débit (connexion, contact...)
+    # s'appliquent à tout le monde à la fois. Exemple en production : TRUSTED_PROXIES=PRIVATE_SUBNETS
+    # (sûr uniquement si le port nginx n'est joignable que par le proxy : NGINX_PORT=127.0.0.1:…).
+    trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto']
+
     # Note that the session will be started ONLY if you read or write from it.
     session: false
 

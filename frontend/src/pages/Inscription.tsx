@@ -1,4 +1,4 @@
-import { Autocomplete, Box, Button, Card, FormControl, FormHelperText, FormLabel, InputLabel, Link, MenuItem, Select, Stack, TextField, Typography } from "@mui/material";
+import { Autocomplete, Box, Button, Card, Divider, FormControl, FormHelperText, FormLabel, IconButton, InputAdornment, InputLabel, Link, MenuItem, Select, Stack, TextField, Typography } from "@mui/material";
 import { useContext, useEffect, useMemo, useState } from "react";
 import type { AxiosError } from "axios";
 import { SnackbarContext } from "../context/snackbarContext";
@@ -7,7 +7,9 @@ import { useNavigate, Link as RouterLink, useSearchParams } from "react-router-d
 import { inscription, inscriptionSsMdp } from "../services/authService";
 import { DictionnaireContext } from "../context/dictionnaireContext";
 import { formatUniteLabel } from "../services/formatLabelService";
-import { fetchPlateformePublique } from "../services/plateformeService";
+import { fetchPlateformesInscription } from "../services/plateformeService";
+import { AccountBalance, Visibility, VisibilityOff } from "@mui/icons-material";
+import { FEDE_ACTIVE } from "../utils/constante";
 
 export default function Inscription() {
     const [prenomError, setPrenomError] = useState(false);
@@ -16,7 +18,7 @@ export default function Inscription() {
     const [nomErrorMessage, setNomErrorMessage] = useState('');
     const [emailError, setEmailError] = useState(false);
     const [emailErrorMessage, setEmailErrorMessage] = useState('');
-    const [unite, setUnite] = useState('');
+    const [unite, setUnite] = useState<number | null>(null);
     const [uniteError, setUniteError] = useState(false);
     const [uniteErrorMessage, setUniteErrorMessage] = useState('');
     const [plateforme, setPlateforme] = useState<number | null>(null);
@@ -30,6 +32,8 @@ export default function Inscription() {
     const [mdpErrorMessage, setMdpErrorMessage] = useState('');
     const [confirmMdpError, setConfirmMdpError] = useState(false);
     const [confirmMdpErrorMessage, setConfirmMdpErrorMessage] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const snackbarContext = useContext(SnackbarContext);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
@@ -51,23 +55,18 @@ export default function Inscription() {
     }, [searchParams]);
 
     useEffect(() => {
-        // Fetch la liste des plateformes publiques locales
-        fetchPlateformePublique(true)
+        fetchPlateformesInscription()
             .then((plateformes) => {
-                if (plateformes.length > 0) {
-                    const res = plateformes.map((plateforme) => ({
-                        id: plateforme.id,
-                        nom: plateforme.pseudoId
-                            ? `${plateforme.dernier_historique?.nom_officiel} (${plateforme.pseudoId})`
-                            : plateforme.dernier_historique?.nom_officiel,
-                    }));
-                    setPlateformes(res);
-                    console.log(res);
-
-                }
+                setPlateformes(plateformes.map((plateforme) => ({
+                    id: plateforme.id,
+                    nom: plateforme.pseudoId
+                        ? `${plateforme.nom} (${plateforme.pseudoId})`
+                        : plateforme.nom,
+                })));
             })
             .catch((error) => {
-                console.error("Erreur lors de la récupération des plateformes publiques :", error);
+                console.error("Erreur lors de la récupération des plateformes :", error);
+                trigger?.({ message: "Impossible de charger la liste des plateformes.", couleur: "error" });
             });
 
         const message = atob(searchParams.get("message") || "");
@@ -89,8 +88,7 @@ export default function Inscription() {
         const prenom = data.get('prenom') as string;
         const nom = data.get('nom') as string;
         const selectedRole = parseInt(data.get('role') as string);
-        const selectedUnite = parseInt(data.get('unite') as string);
-        const selectedPlateforme = data.get('plateforme') as string;
+        const selectedUnite = unite;
 
         let hasError = false;
 
@@ -123,7 +121,7 @@ export default function Inscription() {
             setEmailErrorMessage('');
         }
 
-        if (!selectedPlateforme && selectedRole === 1) {
+        if (plateforme === null && selectedRole === 1) {
             setPlateformeError(true);
             setPlateformeErrorMessage('Plateforme requise');
             hasError = true;
@@ -132,7 +130,7 @@ export default function Inscription() {
             setPlateformeErrorMessage('');
         }
 
-        if (!selectedUnite) {
+        if (selectedUnite === null) {
             setUniteError(true);
             setUniteErrorMessage('Unité requise');
             hasError = true;
@@ -155,6 +153,14 @@ export default function Inscription() {
             if (!mdp) {
                 setMdpError(true);
                 setMdpErrorMessage('Mot de passe requis');
+                hasError = true;
+            } else if (Array.from(mdp).length < 8) {
+                setMdpError(true);
+                setMdpErrorMessage('Le mot de passe doit contenir au moins 8 caractères');
+                hasError = true;
+            } else if (!/[^\p{L}\p{N}\p{M}\s]/u.test(mdp)) {
+                setMdpError(true);
+                setMdpErrorMessage('Le mot de passe doit contenir au moins un symbole');
                 hasError = true;
             } else {
                 setMdpError(false);
@@ -181,7 +187,7 @@ export default function Inscription() {
             }
         }
 
-        if (hasError) {
+        if (hasError || selectedUnite === null) {
             return;
         }
 
@@ -237,7 +243,37 @@ export default function Inscription() {
             }}
         >
             <Card sx={{ p: 4, width: '100%', maxWidth: 500, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Typography variant="h4" component="h1" align="center">Inscription</Typography>
+                <Box sx={{ textAlign: 'center' }}>
+                    <Typography variant="h4" component="h1">Inscription</Typography>
+                    {FEDE_ACTIVE && (
+                        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                            Créez votre compte avec votre établissement ou avec un compte.
+                        </Typography>
+                    )}
+                </Box>
+                {FEDE_ACTIVE && (
+                    <>
+                        <Button
+                            fullWidth
+                            size="large"
+                            variant="contained"
+                            onClick={() => window.location.href = "/loginCAS"}
+                            startIcon={<AccountBalance />}
+                            sx={{
+                                minHeight: 68,
+                                px: 2.5,
+                                fontSize: '1.1rem',
+                                fontWeight: 600,
+                                lineHeight: 1.4,
+                                textTransform: 'none',
+                                '& .MuiButton-startIcon svg': { fontSize: '1.5rem' },
+                            }}
+                        >
+                            S'inscrire avec votre établissement
+                        </Button>
+                        <Divider><Typography variant="body2" color="text.secondary">ou avec un compte</Typography></Divider>
+                    </>
+                )}
                 <Box component="form" onSubmit={handleSubmit} noValidate sx={{ display: 'flex', flexDirection: 'column', width: '100%', gap: 2 }}>
                     <Stack direction="row" spacing={2}>
                         <FormControl>
@@ -292,17 +328,23 @@ export default function Inscription() {
                             color={emailError ? 'error' : 'primary'}
                         />
                     </FormControl>
-                    <FormControl fullWidth error={uniteError}>
-                        <InputLabel id="unite-label">Unité</InputLabel>
-                        <Select label="Unité" labelId="unite-label" id="unite" value={unite} onChange={(e) => setUnite(e.target.value)} name="unite">
-                            {dictionnaireContext?.unite.map((unite) => (
-                                <MenuItem key={unite.id} value={unite.id}>
-                                    {formatUniteLabel(unite)}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                        <FormHelperText>{uniteErrorMessage}</FormHelperText>
-                    </FormControl>
+                    <Autocomplete
+                        id="unite"
+                        options={dictionnaireContext.unite}
+                        getOptionLabel={formatUniteLabel}
+                        isOptionEqualToValue={(option, value) => option.id === value.id}
+                        value={dictionnaireContext.unite.find((option) => option.id === unite) ?? null}
+                        onChange={(_, selected) => {
+                            setUnite(selected?.id ?? null);
+                            if (selected) {
+                                setUniteError(false);
+                                setUniteErrorMessage('');
+                            }
+                        }}
+                        renderInput={(params) => (
+                            <TextField {...params} label="Unité" error={uniteError} helperText={uniteErrorMessage} />
+                        )}
+                    />
                     <FormControl fullWidth error={roleError}>
                         <InputLabel id="role-label">Rôle</InputLabel>
                         <Select label="Rôle" labelId="role-label" id="role" value={role} onChange={(e) => setRole(e.target.value)} name="role">
@@ -313,8 +355,8 @@ export default function Inscription() {
                     </FormControl>
                     {role === '1' && (
                         <FormControl fullWidth error={plateformeError}>
-                            <Autocomplete options={plateformes} getOptionLabel={(option) => option.nom} onChange={(_, newValue) => setPlateforme(newValue!.id)} renderInput={(params) =>
-                                <TextField {...params} name="plateforme" label="Plateforme" id="plateforme"></TextField>
+                            <Autocomplete options={plateformes} getOptionLabel={(option) => option.nom} onChange={(_, newValue) => setPlateforme(newValue?.id ?? null)} renderInput={(params) =>
+                                <TextField {...params} label="Plateforme" id="plateforme"></TextField>
                             } />
                             <FormHelperText>{plateformeErrorMessage}</FormHelperText>
                         </FormControl>
@@ -328,14 +370,32 @@ export default function Inscription() {
                                     helperText={mdpErrorMessage}
                                     name="mdp"
                                     placeholder="••••••"
-                                    type="password"
+                                    type={showPassword ? "text" : "password"}
                                     id="mdp"
                                     autoComplete="new-password"
                                     required
                                     fullWidth
                                     variant="outlined"
                                     color={mdpError ? 'error' : 'primary'}
+                                    slotProps={{
+                                        input: {
+                                            endAdornment: (
+                                                <InputAdornment position="end">
+                                                    <IconButton
+                                                        aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                                                        aria-pressed={showPassword}
+                                                        onClick={() => setShowPassword((visible) => !visible)}
+                                                        onMouseDown={(event) => event.preventDefault()}
+                                                        edge="end"
+                                                    >
+                                                        {showPassword ? <VisibilityOff /> : <Visibility />}
+                                                    </IconButton>
+                                                </InputAdornment>
+                                            ),
+                                        },
+                                    }}
                                 />
+                                <FormHelperText>Au moins 8 caractères, dont un symbole (ex. !, ?, #).</FormHelperText>
                             </FormControl>
                             <FormControl>
                                 <FormLabel htmlFor="confirmMdp">Confirmer le mot de passe</FormLabel>
@@ -344,13 +404,30 @@ export default function Inscription() {
                                     helperText={confirmMdpErrorMessage}
                                     name="confirmMdp"
                                     placeholder="••••••"
-                                    type="password"
+                                    type={showConfirmPassword ? "text" : "password"}
                                     id="confirmMdp"
                                     autoComplete="new-password"
                                     required
                                     fullWidth
                                     variant="outlined"
                                     color={confirmMdpError ? 'error' : 'primary'}
+                                    slotProps={{
+                                        input: {
+                                            endAdornment: (
+                                                <InputAdornment position="end">
+                                                    <IconButton
+                                                        aria-label={showConfirmPassword ? "Masquer la confirmation du mot de passe" : "Afficher la confirmation du mot de passe"}
+                                                        aria-pressed={showConfirmPassword}
+                                                        onClick={() => setShowConfirmPassword((visible) => !visible)}
+                                                        onMouseDown={(event) => event.preventDefault()}
+                                                        edge="end"
+                                                    >
+                                                        {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
+                                                    </IconButton>
+                                                </InputAdornment>
+                                            ),
+                                        },
+                                    }}
                                 />
                             </FormControl></>}
                     {

@@ -276,9 +276,17 @@ class AgentService
 
         //* Envoyer un mail pour informer le DU
         $duMail = $user->getUnite()->getDirecteur() ? $user->getUnite()->getDirecteur()->getEmail() : null;
+
+        // Récupérer les emails des délégués du directeur
+        $deleguesEmails = [];
+        if ($user->getUnite()->getDirecteur()) {
+            foreach ($user->getUnite()->getDirecteur()->getDeleguesDirecteur() as $delegue) {
+                $deleguesEmails[] = $delegue->getEmail();
+            }
+        }
         if ($duMail) {
             $this->mailerService->sendEmailToUser(
-                $duMail,
+                array_merge([$duMail], $deleguesEmails),
                 "Nouvelle demande de création d'utilisateur",
                 "Un responsable a soumis une demande de création d'utilisateur pour " . $user->getPrenom() . " " . $user->getNom() . ". Veuillez vous connecter à l'application pour approuver ou refuser cette demande."
             );
@@ -480,6 +488,7 @@ class AgentService
 
         $agent->setAttenteApprobationDU(false);
         $agent->setAdmis(true);
+        $agent->setEmailValide(true);
 
         $this->em->persist($agent);
         $this->em->flush();

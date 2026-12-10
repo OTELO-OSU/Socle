@@ -31,7 +31,9 @@ class UtilisateurInscriptionDTO
     public ?int $unite_id = null;
 
     #[NotBlank(groups: ['basic'], message: 'Le mot de passe est obligatoire')]
-    #[NotCompromisedPassword(groups: ['basic'], message: 'Le mot de passe a été compromis dans une fuite de données. Veuillez en choisir un autre.')]
+    #[Assert\Length(min: 8, groups: ['basic'], minMessage: 'Le mot de passe doit contenir au moins 8 caractères.')]
+    #[Assert\Regex(pattern: '/[^\p{L}\p{N}\p{M}\s]/u', groups: ['basic'], message: 'Le mot de passe doit contenir au moins un symbole.')]
+    #[NotCompromisedPassword(groups: ['basic'], message: 'Le mot de passe n\'est pas assez complexe. Veuillez en choisir un autre.')]
     public ?string $mdp = null;
 
     public ?bool $directeur_unite_demande = null;

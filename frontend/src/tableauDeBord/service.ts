@@ -2,18 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { symfony } from "../utils/axios";
 import type { RapportImport, TdbDonnees, TdbImportInfo, TypeImport } from "./types";
 
-export async function fetchDonneesTableauDeBord(annee: number | null): Promise<TdbDonnees> {
+export async function fetchDonneesTableauDeBord(annee: number | null, moissonnees: boolean): Promise<TdbDonnees> {
     const { data } = await symfony.get<TdbDonnees>("/tableau-de-bord/donnees", {
-        params: annee ? { annee } : {},
+        params: { ...(annee ? { annee } : {}), ...(moissonnees ? {} : { moissonnees: 0 }) },
     });
     return data;
 }
 
-export function useDonneesTableauDeBord(annee: number | null) {
+export function useDonneesTableauDeBord(annee: number | null, moissonnees: boolean) {
     return useQuery({
-        queryKey: ["tableau-de-bord", annee],
-        queryFn: () => fetchDonneesTableauDeBord(annee),
+        queryKey: ["tableau-de-bord", annee, moissonnees],
+        queryFn: () => fetchDonneesTableauDeBord(annee, moissonnees),
         staleTime: 5 * 60 * 1000,
+        // garde l'affichage précédent pendant le rechargement (changement d'année ou de périmètre)
+        placeholderData: (precedentes) => precedentes,
     });
 }
 

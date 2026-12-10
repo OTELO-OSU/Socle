@@ -225,7 +225,8 @@ class AuthService
 
     function deconnexion(string $refreshToken): void
     {
-        $refreshTokenEntity = $this->em->getRepository(RefreshToken::class)->findOneBy(["token" => $refreshToken]);
+        // Les refresh tokens sont stockés hachés (voir checkRefreshToken) : on cherche donc le haché
+        $refreshTokenEntity = $this->em->getRepository(RefreshToken::class)->findOneBy(["token" => hash('sha256', $refreshToken)]);
         if ($refreshTokenEntity) {
             $this->em->remove($refreshTokenEntity);
             $this->em->flush();
@@ -398,6 +399,13 @@ class AuthService
 
         $user->getUtilisateur()->setMdp($this->passwordHasher->hashPassword($user->getUtilisateur(), $mdp));
         $this->em->remove($user);
+        // Nouveau mot de passe : toutes les sessions ouvertes (refresh tokens) sont révoquées
+        $this->em->createQueryBuilder()
+            ->delete(RefreshToken::class, 'r')
+            ->where('r.utilisateur = :utilisateur')
+            ->setParameter('utilisateur', $user->getUtilisateur())
+            ->getQuery()
+            ->execute();
         $this->em->flush();
     }
 }

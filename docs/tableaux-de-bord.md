@@ -8,7 +8,8 @@ Il est accessible à tout utilisateur connecté via le bouton **Tableaux de bord
 - Le backend (`GET /api/tableau-de-bord/donnees`) renvoie un jeu de données « à plat » (plateformes, équipements, personnels, réponses d'enquête). Ce jeu est **limité aux plateformes que l'utilisateur a le droit de lire** (voter `LIRE` : admin, direction d'OSU, DU et délégués de l'unité, responsables de la plateforme, utilisateurs qui partagent un tag avec elle).
 - Le frontend fait tous les filtres et croisements en mémoire, comme Power BI : un clic sur une part ou une barre ajoute le filtre correspondant, qui s'applique aussi aux autres pages. Les filtres actifs sont rappelés sous forme de pastilles, avec un bouton **Effacer les sélections**.
 - Par défaut, on affiche la dernière année saisie de chaque plateforme. Le sélecteur **Année de saisie** permet de choisir une campagne précise.
-- Chaque graphique a un bouton qui affiche ses données sous forme de tableau.
+- Chaque graphique a un bouton qui affiche ses données sous forme de tableau, et un bouton qui l'exporte en image PNG (voir plus bas).
+- Les plateformes des **instances Socle moissonnées** (Admin › Harvester) sont ajoutées à celles de l'instance (voir plus bas).
 
 ## Pages
 
@@ -21,7 +22,27 @@ Il est accessible à tout utilisateur connecté via le bouton **Tableaux de bord
 | Utilisation par observatoire | Réponses rattachées à un observatoire : utilisateurs par plateforme et par observatoire, catégories, commentaires | fichier « enquêtes » (colonne `observatoire`) |
 | Utilisation vs RH | Catégories d'utilisateurs par plateforme ; personnel par plateforme ; nuage de points utilisateurs × ETP ; tableaux de synthèse | Socle + fichier « enquêtes » |
 
-Filtres communs à toutes les pages : UMR / UAR, plateforme, réseau, instrument national, type de labellisation, labellisation, type d'observatoire, observatoire, tag.
+Filtres communs à toutes les pages : instance Socle (si des instances sont moissonnées), UMR / UAR, plateforme, réseau, instrument national, type de labellisation, labellisation, type d'observatoire, observatoire, tag.
+
+## Plateformes moissonnées
+
+Quand l'instance moissonne d'autres instances Socle (entités `Harvester`, ajoutées avec un jeton HMT dans Admin › Harvester), les tableaux de bord incluent leurs plateformes.
+
+- **Côté instance moissonnée** : `GET /api/hmt/tableau-de-bord?annee=…`, authentifié par les identifiants machine (en-tête `Basic`), comme les autres points d'accès `/hmt`. Le périmètre est celui du compte machine : les plateformes qui portent un de ses tags. La réponse ne contient **ni genre, ni âge, ni nom**, ni les réponses d'enquête non rattachées à une plateforme. Les données complémentaires importées sur cette instance (réseaux, labellisations, compléments d'équipement, enquêtes) sont incluses.
+- **Côté instance qui moissonne** : chaque instance est interrogée une fois par heure et par année au plus (cache par instance, clé liée au jeton). Chaque champ reçu est vérifié et typé ; une réponse inattendue rend l'instance « indisponible » sans bloquer les autres. Les **droits de l'utilisateur sont vérifiés à chaque requête**, comme dans la liste des plateformes : administrateurs et direction d'OSU voient toutes les plateformes moissonnées, les autres seulement celles qui partagent un de leurs tags.
+- Les identifiants distants sont préfixés par l'instance (`hôte#id`) : une plateforme, une personne ou une réponse d'enquête distante ne se confond jamais avec une locale. Deux plateformes de même nom dans deux instances sont affichées « Nom (hôte) ».
+- Un bandeau signale les instances **indisponibles** (injoignables, erreur HTTP, données invalides : nouvel essai au chargement suivant) et **anciennes** (HTTP 404 : version de Socle sans ce point d'accès, réessayée après 10 minutes). Leurs plateformes ne sont alors pas comptées.
+- L'interrupteur **Plateformes moissonnées** (en-tête) permet de travailler sur les seules plateformes de l'instance ; l'API correspondante est `GET /api/tableau-de-bord/donnees?moissonnees=0`.
+- Genre et âge restent limités aux plateformes de l'instance : un message le rappelle sur la page Ressources humaines.
+
+Pour qu'une instance moissonnée apparaisse, **elle doit être à jour** (version qui contient ce point d'accès) et son compte machine doit avoir les tags des plateformes à partager.
+
+## Export en image PNG
+
+Le bouton image en haut à droite de chaque graphique télécharge un PNG (double résolution, fond blanc) qui contient le titre, le graphique, sa légende et un pied d'image : page, année, sélections actives et date d'export. Nom du fichier : `socle_<page>_<titre>_<date>.png`.
+
+- Les boutons (légende au choix, bascule tableau, export) ne figurent pas sur l'image.
+- Les panneaux qui ne contiennent qu'un tableau n'ont pas de bouton d'export ; en mode « tableau », le bouton est masqué.
 
 ## Données complémentaires (Admin › Tableaux de bord)
 
@@ -106,7 +127,14 @@ Ouvrez ensuite http://localhost:8080 et cliquez sur **Tableaux de bord**. La com
 docker compose cp php:/var/www/backend/var/tableau-de-bord-demo ./demo-csv
 ```
 
+## Essayer le moissonnage avec deux instances locales
+
+Voir la procédure pas à pas de la PR (deux piles Docker, `TDB_MOISSONNAGE_HTTP=true`). En résumé :
+
+- `app:tableau-de-bord:demo --variante=distante --tag=1` crée sur la seconde instance des plateformes fictives d'un autre OSU (unités de l'OSUC : lancer `app:populate` avec « OSUC »), toutes avec le tag 1 ;
+- `TDB_MOISSONNAGE_HTTP=true` sur l'instance qui moissonne lui fait interroger les instances en HTTP, sans chiffrement. **Essais locaux uniquement, jamais en production.**
+
 ## Fichiers
 
-- Backend : `src/Controller/TableauDeBordController.php`, `src/Service/TableauDeBordService.php`, `src/Service/TableauDeBordImportService.php`, `src/Entity/TableauDeBord/*`, `src/Command/TableauDeBordDemoCommand.php`, migration `Version20261127215349`
-- Frontend : `src/tableauDeBord/*` (pages, graphiques `@mui/x-charts`, modèle de filtres), `src/pages/TableauDeBordAdmin.tsx`
+- Backend : `src/Controller/TableauDeBordController.php`, `src/Service/TableauDeBordService.php`, `src/Service/TableauDeBordMoissonnageService.php`, `src/Service/TableauDeBordImportService.php`, `src/Entity/TableauDeBord/*`, `src/Command/TableauDeBordDemoCommand.php`, migration `Version20261127215349`
+- Frontend : `src/tableauDeBord/*` (pages, graphiques `@mui/x-charts`, modèle de filtres, `exportImage.ts`), `src/pages/TableauDeBordAdmin.tsx`

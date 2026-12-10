@@ -22,6 +22,28 @@ class AuthControllerTest extends WebTestCase
     private \Symfony\Bundle\FrameworkBundle\KernelBrowser $client;
     private EntityManagerInterface $em;
 
+    private function requestConnexionFede(array $headers): void
+    {
+        $serverFedeActive = $_SERVER['FEDE_ACTIVE'] ?? null;
+        $envFedeActive = $_ENV['FEDE_ACTIVE'] ?? null;
+        $_SERVER['FEDE_ACTIVE'] = $_ENV['FEDE_ACTIVE'] = 'true';
+
+        try {
+            $this->client->request('GET', '/api/connexionFede', [], [], $headers);
+        } finally {
+            if ($serverFedeActive === null) {
+                unset($_SERVER['FEDE_ACTIVE']);
+            } else {
+                $_SERVER['FEDE_ACTIVE'] = $serverFedeActive;
+            }
+            if ($envFedeActive === null) {
+                unset($_ENV['FEDE_ACTIVE']);
+            } else {
+                $_ENV['FEDE_ACTIVE'] = $envFedeActive;
+            }
+        }
+    }
+
     private function assertVerificationEmailSentTo(string $recipient): void
     {
         self::assertEmailCount(1);
@@ -232,12 +254,12 @@ class AuthControllerTest extends WebTestCase
         $client = $this->client;
 
         $user = $this->em->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com']);
-        $user->getRefreshTokens()->add(
-            (new \App\Entity\RefreshToken())
-                ->setToken('abcde')
-                ->setUtilisateur($user)
-                ->setExpiration((new \DateTime())->modify('1 hour'))
-        );
+        // En base, le refresh token est stocké haché (SHA-256) ; le cookie porte la valeur en clair
+        $refreshToken = (new \App\Entity\RefreshToken())
+            ->setToken(hash('sha256', 'abcde'))
+            ->setUtilisateur($user)
+            ->setExpiration((new \DateTime())->modify('1 hour'));
+        $this->em->persist($refreshToken);
         $this->em->flush();
 
         $client->getCookieJar()->set(
@@ -263,8 +285,13 @@ class AuthControllerTest extends WebTestCase
         $expirationCookie = $client->getResponse()->headers->getCookies()[0]->getExpiresTime();
         $this->assertLessThan($date->getTimestamp(), $expirationCookie);
 
-        $empty = $this->em->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com'])->getRefreshTokens()->isEmpty();
-        $this->assertTrue($empty);
+        $restants = (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM refresh_token');
+        $this->assertSame(0, $restants, 'la déconnexion doit supprimer le refresh token en base');
+
+        // Le refresh token n'ouvre plus de session
+        $client->getCookieJar()->set(new Cookie('refresh_token', 'abcde', time() + 3600, '/', "", false, true));
+        $client->request('POST', '/api/refresh');
+        $this->assertResponseStatusCodeSame(401);
 
         self::assertEmailCount(0);
     }
@@ -282,7 +309,7 @@ class AuthControllerTest extends WebTestCase
             \json_encode([
                 'prenom' => 'User',
                 'email' => 'testinscription@example.com',
-                'mdp' => 'password',
+                'mdp' => 'OsuUser2026!',
                 'directeur_unite_demande' => true
             ])
         );
@@ -308,7 +335,7 @@ class AuthControllerTest extends WebTestCase
             \json_encode([
                 'nom' => 'Test',
                 'email' => 'testinscription@example.com',
-                'mdp' => 'password',
+                'mdp' => 'OsuUser2026!',
                 'directeur_unite_demande' => true
             ])
         );
@@ -334,7 +361,7 @@ class AuthControllerTest extends WebTestCase
             \json_encode([
                 'nom' => 'Test',
                 'prenom' => 'User',
-                'mdp' => 'password',
+                'mdp' => 'OsuUser2026!',
                 'directeur_unite_demande' => true
             ])
         );
@@ -361,7 +388,7 @@ class AuthControllerTest extends WebTestCase
                 'nom' => 'Test',
                 'prenom' => 'User',
                 'email' => 'testinscription@example.com',
-                'mdp' => 'password'
+                'mdp' => 'OsuUser2026!'
             ])
         );
 
@@ -387,7 +414,7 @@ class AuthControllerTest extends WebTestCase
                 'nom' => 'Test',
                 'prenom' => 'User',
                 'email' => 'testinscription@example.com',
-                'mdp' => 'password',
+                'mdp' => 'OsuUser2026!',
                 'unite_id' => $this->em->getRepository(Entite::class)->findOneBy(["laboratoire" => true])->getId(),
                 'directeur_unite_demande' => true
             ])
@@ -428,7 +455,7 @@ class AuthControllerTest extends WebTestCase
                 'nom' => 'Test',
                 'prenom' => 'User',
                 'email' => 'testinscription@example.com',
-                'mdp' => 'password',
+                'mdp' => 'OsuUser2026!',
                 'unite_id' => $this->em->getRepository(Entite::class)->findOneBy(["laboratoire" => true])->getId(),
                 'plateforme_demande_id' => $this->em->getRepository(Plateforme::class)->findOneBy([])->getId()
             ])
@@ -453,6 +480,56 @@ class AuthControllerTest extends WebTestCase
         $this->assertNotNull($user->getUtilisateurVerification()->getToken());
 
         $this->assertVerificationEmailSentTo('testinscription@example.com');
+    }
+
+    public function testInscriptionMotDePasseTropCourt(): void
+    {
+        $client = $this->client;
+        $client->request(
+            'POST',
+            '/api/inscription',
+            [],
+            [],
+            ["CONTENT_TYPE" => "application/json"],
+            \json_encode([
+                'nom' => 'Test',
+                'prenom' => 'User',
+                'email' => 'testinscription@example.com',
+                'mdp' => 'Court!1',
+                'unite_id' => $this->em->getRepository(Entite::class)->findOneBy(["laboratoire" => true])->getId(),
+                'directeur_unite_demande' => true
+            ])
+        );
+
+        $this->assertResponseStatusCodeSame(400);
+        $data = json_decode($client->getResponse()->getContent(), true);
+        $this->assertContains('Le mot de passe doit contenir au moins 8 caractères.', $data['messageArray']);
+        self::assertEmailCount(0);
+    }
+
+    public function testInscriptionMotDePasseSansSymbole(): void
+    {
+        $client = $this->client;
+        $client->request(
+            'POST',
+            '/api/inscription',
+            [],
+            [],
+            ["CONTENT_TYPE" => "application/json"],
+            \json_encode([
+                'nom' => 'Test',
+                'prenom' => 'User',
+                'email' => 'testinscription@example.com',
+                'mdp' => 'OsuUser2026',
+                'unite_id' => $this->em->getRepository(Entite::class)->findOneBy(["laboratoire" => true])->getId(),
+                'directeur_unite_demande' => true
+            ])
+        );
+
+        $this->assertResponseStatusCodeSame(400);
+        $data = json_decode($client->getResponse()->getContent(), true);
+        $this->assertContains('Le mot de passe doit contenir au moins un symbole.', $data['messageArray']);
+        self::assertEmailCount(0);
     }
 
     public function testRefreshTokenNonEnvoye(): void
@@ -563,12 +640,8 @@ class AuthControllerTest extends WebTestCase
     {
         $client = $this->client;
 
-        $client->request(
-            'GET',
-            '/api/connexionFede',
-            [],
-            [],
-            ["CONTENT_TYPE" => "application/json", "HTTP_MAIL" => "utilisateur.inexistant@example.com", "HTTP_GIVENNAME" => "Test", "HTTP_SN" => "User"],
+        $this->requestConnexionFede(
+            ["CONTENT_TYPE" => "application/json", "HTTP_MAIL" => "utilisateur.inexistant@example.com", "HTTP_GIVENNAME" => "Test", "HTTP_SN" => "User"]
         );
 
         $this->assertResponseStatusCodeSame(302);
@@ -585,12 +658,8 @@ class AuthControllerTest extends WebTestCase
     {
         $client = $this->client;
 
-        $client->request(
-            'GET',
-            '/api/connexionFede',
-            [],
-            [],
-            ["CONTENT_TYPE" => "application/json", "HTTP_MAIL" => "test@example.com", "HTTP_GIVENNAME" => "Test", "HTTP_SN" => "User"],
+        $this->requestConnexionFede(
+            ["CONTENT_TYPE" => "application/json", "HTTP_MAIL" => "test@example.com", "HTTP_GIVENNAME" => "Test", "HTTP_SN" => "User"]
         );
 
         $this->assertResponseStatusCodeSame(302);
@@ -903,16 +972,45 @@ class AuthControllerTest extends WebTestCase
         self::assertNotNull($this->em->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com'])->getUtilisateurVerification());
     }
 
+    public function testMotDePasseOublieRefuseMotDePasseNonConforme(): void
+    {
+        foreach ([
+            ['mdp' => 'Court!1', 'message' => 'Le mot de passe doit contenir au moins 8 caractères.'],
+            ['mdp' => 'Nouveau2026', 'message' => 'Le mot de passe doit contenir au moins un symbole.'],
+        ] as $cas) {
+            $this->client->request(
+                'PATCH',
+                '/api/mdp-oublie',
+                [],
+                [],
+                ["CONTENT_TYPE" => "application/json"],
+                \json_encode(['token' => 'token', 'mdp' => $cas['mdp']])
+            );
+
+            $this->assertResponseStatusCodeSame(400);
+            $data = json_decode($this->client->getResponse()->getContent(), true);
+            $this->assertSame($cas['message'], $data['message']);
+        }
+
+        self::assertEmailCount(0);
+    }
+
     public function testMotDePasseOublieResetSuccess(): void
     {
         $client = $this->client;
 
-        $this->em->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com'])->setUtilisateurVerification(
+        $user = $this->em->getRepository(Utilisateur::class)->findOneBy(['email' => 'test@example.com']);
+        $user->setUtilisateurVerification(
             (new UtilisateurVerification())
                 ->setToken('token')
                 ->setExpiration((new \DateTime())->modify('+1 hour'))
                 ->setType('password_reset')
         );
+        // Une session ouverte avant la réinitialisation
+        $this->em->persist((new \App\Entity\RefreshToken())
+            ->setToken(hash('sha256', 'session-avant-reinitialisation'))
+            ->setUtilisateur($user)
+            ->setExpiration((new \DateTime())->modify('+1 day')));
 
         $this->em->flush();
 
@@ -922,13 +1020,14 @@ class AuthControllerTest extends WebTestCase
             [],
             [],
             ["CONTENT_TYPE" => "application/json"],
-            \json_encode(['token' => 'token', 'mdp' => 'newpassword'])
+            \json_encode(['token' => 'token', 'mdp' => 'Nouveau2026!'])
         );
 
         $this->assertResponseStatusCodeSame(200);
         $data = json_decode($client->getResponse()->getContent(), true);
         $this->assertArrayHasKey('message', $data);
         $this->assertEquals(static::getContainer()->get('translator')->trans('auth.succes.reinitialisation_mdp_reussie'), $data['message']);
+        $this->assertSame(0, (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM refresh_token'), 'les sessions ouvertes sont révoquées');
         self::assertEmailCount(0);
     }
 
@@ -951,7 +1050,7 @@ class AuthControllerTest extends WebTestCase
             [],
             [],
             ["CONTENT_TYPE" => "application/json"],
-            \json_encode(['mdp' => 'newpassword'])
+            \json_encode(['mdp' => 'Nouveau2026!'])
         );
 
         $this->assertResponseStatusCodeSame(400);
@@ -1009,7 +1108,7 @@ class AuthControllerTest extends WebTestCase
             [],
             [],
             ["CONTENT_TYPE" => "application/json"],
-            \json_encode(['token' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'mdp' => 'newpassword'])
+            \json_encode(['token' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'mdp' => 'Nouveau2026!'])
         );
 
         $this->assertResponseStatusCodeSame(401);
@@ -1041,7 +1140,7 @@ class AuthControllerTest extends WebTestCase
             [],
             [],
             ["CONTENT_TYPE" => "application/json"],
-            \json_encode(['token' => 'token', 'mdp' => 'newpassword'])
+            \json_encode(['token' => 'token', 'mdp' => 'Nouveau2026!'])
         );
 
         $this->assertResponseStatusCodeSame(410);

@@ -9,6 +9,7 @@ import { AUTRES, NON_RENSEIGNE } from "../palette";
 import { AucuneEnquete } from "./communEnquete";
 import { couleurTypes, libellePlateforme, ordonnerTypes } from "../enquete";
 import { couleurLegendeRH, LEGENDES_RH, personnelsFiltres, valeurLegendeRH, type LegendeRH } from "../rh";
+import type { Cle } from "../types";
 
 export default function PageUtilisationRH({ ctx }: { ctx: Contexte }) {
     const { donnees, filtres } = ctx;
@@ -36,7 +37,7 @@ export default function PageUtilisationRH({ ctx }: { ctx: Contexte }) {
         [donnees, legende]);
     const couleurLegende = useMemo(() => couleurLegendeRH(legende, domaineLegende, ctx), [legende, domaineLegende, ctx]);
     const personnel = useMemo(() => {
-        const nom = (id: number) => ctx.plateformesParId.get(id)?.nom ?? NON_RENSEIGNE;
+        const nom = (id: Cle) => ctx.plateformesParId.get(id)?.nom ?? NON_RENSEIGNE;
         const totaux = compterDistinct(personnels, (r) => [nom(r.plateformeId)], (r) => r.personne);
         const categories = [...totaux.entries()].sort((a, b) => b[1] - a[1]).map(([p]) => p);
         const groupes = [...new Set(personnels.map((r) => regrouper(valeurLegendeRH(r, legende, ctx), domaineLegende)))];
@@ -85,14 +86,14 @@ export default function PageUtilisationRH({ ctx }: { ctx: Contexte }) {
                 <Panneau titre="Utilisateurs et ETP par plateforme" sousTitre="Un point par plateforme (couleur = UMR)">
                     <Nuage points={points} couleurs={couleurUnite} titreX="Nombre d'utilisateurs (enquête)" titreY="Total ETP personnel" onPoint={(p) => ctx.basculer("p.plateforme", p.libelle)} />
                 </Panneau>
-                <Panneau titre="Utilisateurs">
+                <Panneau titre="Utilisateurs" exportable={false}>
                     <TableDonnees lignes={tableUtilisateurs} hauteur={300} colonnes={[
                         { cle: "labo", libelle: "Laboratoire", valeur: (l) => l.labo },
                         { cle: "type", libelle: "Type d'utilisateur", valeur: (l) => l.type },
                         { cle: "n", libelle: "Répondants", valeur: (l) => l.n, numerique: true, format: (v) => formatNombre(v) },
                     ]} />
                 </Panneau>
-                <Panneau titre="Personnel">
+                <Panneau titre="Personnel" exportable={false}>
                     <TableDonnees lignes={tablePersonnel} hauteur={300} colonnes={[
                         { cle: "unite", libelle: "UMR", valeur: (l) => l.unite },
                         { cle: "statut", libelle: "Statut", valeur: (l) => l.statut },

@@ -60,9 +60,11 @@ final class ExcelController extends AbstractController
     public function exportPlateformesParUnite(Request $request): Response
     {
         $laboId = trim((string) $request->query->get('laboId', ''));
-        if ($laboId === '') {
+        // Identifiant numérique strictement positif : sinon TypeError (500) dans le service
+        if ($laboId === '' || !ctype_digit($laboId) || (int) $laboId === 0) {
             throw new BadRequestHttpException($this->translator->trans('excel.exception.labo_id_obligatoire'));
         }
+        $laboId = (int) $laboId;
 
         $host = trim((string) $request->query->get('host', ''));
         $host = $host === '' ? null : $host;

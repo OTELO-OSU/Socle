@@ -7,8 +7,13 @@ export type Utilisation = {
 
 export type ClasseNommee = { type: string; nom: string };
 
+/** Identifiant : nombre pour cette instance, « hôte#id » pour une instance moissonnée. */
+export type Cle = number | string;
+
 export type TdbPlateforme = {
-    id: number;
+    id: Cle;
+    /** null : plateforme de cette instance ; sinon nom d'hôte de l'instance moissonnée */
+    instance: string | null;
     nom: string;
     nomLong: string | null;
     annee: number | null;
@@ -26,8 +31,8 @@ export type TdbPlateforme = {
 };
 
 export type TdbEquipement = {
-    id: number;
-    plateformeId: number;
+    id: Cle;
+    plateformeId: Cle;
     nom: string | null;
     marque: string | null;
     modele: string | null;
@@ -42,8 +47,8 @@ export type TdbEquipement = {
 };
 
 export type TdbPersonnel = {
-    personne: number;
-    plateformeId: number;
+    personne: Cle;
+    plateformeId: Cle;
     etp: number | null;
     statut: string | null;
     corps: string | null;
@@ -63,7 +68,7 @@ export type TdbEnquete = {
     profil: string | null;
     statut: string | null;
     observatoire: string | null;
-    plateformeId: number | null;
+    plateformeId: Cle | null;
     plateforme: string | null;
     typeUtilisateur: string | null;
     commentaire: string | null;
@@ -77,6 +82,10 @@ export type TdbImportInfo = {
     erreurs: { ligne: number; message: string }[];
 };
 
+export type StatutInstance = 'ok' | 'indisponible' | 'ancienne' | 'exclue';
+
+export type TdbInstance = { host: string; statut: StatutInstance; plateformes: number };
+
 export type TdbDonnees = {
     meta: {
         annee: number | null;
@@ -84,6 +93,7 @@ export type TdbDonnees = {
         donneesRhSensibles: boolean;
         imports: Record<string, TdbImportInfo>;
         genereLe: string;
+        moissonnage: { inclus: boolean; instances: TdbInstance[] };
     };
     plateformes: TdbPlateforme[];
     equipements: TdbEquipement[];

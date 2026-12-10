@@ -125,14 +125,23 @@ class HarvesterService
         ?int $tagId = null,
         ?int $laboId = null
     ): array {
-        $this->getUtilisateurMachine($clientId, $clientSecret);
+        $machine = $this->getUtilisateurMachine($clientId, $clientSecret);
 
         if ($tagId !== null && $laboId !== null) {
             throw new BadRequestHttpException($this->translator->trans('harvester.exception.un_seul_filtre_export'));
         }
 
+        // Même périmètre que /hmt/plateformes : uniquement les plateformes qui portent un tag du compte machine.
+        // L'instance qui partage choisit ainsi ce qu'elle expose (tags du HMT dans Admin › Harvester).
+        $tagsMachine = $this->getTagsMachine($machine);
+        $plateformes = [];
+        foreach ($tagsMachine === [] ? [] : $this->plateformeService->getPlateformeAuxTags($tagsMachine) as $association) {
+            $plateforme = $association->getPlateforme();
+            $plateformes[$plateforme->getId()] = $plateforme;
+        }
+
         return array_values(array_filter(
-            $this->em->getRepository(Plateforme::class)->findAll(),
+            array_values($plateformes),
             static function (Plateforme $platform) use ($tagId, $laboId): bool {
                 $lastHistorique = $platform->getLastHistorique();
                 if ($lastHistorique === null) {
@@ -176,12 +185,11 @@ class HarvesterService
 
     public function getPlateformeDetailPourMachineSansPermission(string $clientId, string $clientSecret, int $plateformeId): Plateforme
     {
-        $this->getUtilisateurMachine($clientId, $clientSecret);
-
-        return $this->plateformeService->getPlateformeAvecDernierHistorique($plateformeId, true);
+        // Nom historique conservé : le périmètre est désormais celui des tags du compte machine
+        return $this->getPlateformeDetailPourMachine($clientId, $clientSecret, $plateformeId);
     }
 
-    private function getUtilisateurMachine(string $clientId, string $clientSecret): UtilisateurMachine
+    public function getUtilisateurMachine(string $clientId, string $clientSecret): UtilisateurMachine
     {
         $hashedClientSecret = hash('sha256', $clientSecret);
 
@@ -672,5 +680,16 @@ class HarvesterService
             }
         }
         return $plateforme;
+    }
+
+    /** @return list<int> tags du compte machine (périmètre des données partagées avec l'instance qui moissonne) */
+    private function getTagsMachine(UtilisateurMachine $machine): array
+    {
+        $tags = [];
+        foreach ($machine->getUtilisateur()?->getUtilisateurTags() ?? [] as $tag) {
+            $tags[] = $tag->getTagId();
+        }
+
+        return $tags;
     }
 }

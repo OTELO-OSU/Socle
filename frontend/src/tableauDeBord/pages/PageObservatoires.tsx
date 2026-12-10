@@ -49,7 +49,7 @@ export default function PageObservatoires({ ctx }: { ctx: Contexte }) {
                     <Secteurs parts={types} hauteur={300} selection={filtres["s.typeUtilisateur"]} onSelection={(v) => ctx.basculer("s.typeUtilisateur", v)} />
                 </Panneau>
             </Grille>
-            <Panneau titre="Commentaires par observatoire">
+            <Panneau titre="Commentaires par observatoire" exportable={false}>
                 <TableDonnees lignes={commentaires} hauteur={280} colonnes={[
                     { cle: "obs", libelle: "Observatoire", valeur: (s) => s.observatoire },
                     { cle: "commentaire", libelle: "Commentaire", valeur: (s) => s.commentaire },

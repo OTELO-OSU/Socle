@@ -22,15 +22,27 @@ final class TableauDeBordController extends AbstractController
     #[Route('/tableau-de-bord/donnees', methods: ['GET'])]
     public function donnees(Request $request): JsonResponse
     {
-        $annee = null;
-        if ($request->query->has('annee') && $request->query->get('annee') !== '') {
-            $annee = filter_var($request->query->get('annee'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1900, 'max_range' => 2200]]);
-            if ($annee === false) {
-                throw new BadRequestHttpException('Année invalide.');
-            }
-        }
+        $annee = $this->annee($request);
 
-        return $this->json($this->tdb->getDonnees($annee));
+        // moissonnees=0 : sans les plateformes des autres instances (n'attend pas les instances lentes)
+        return $this->json($this->tdb->getDonnees($annee, $request->query->getBoolean('moissonnees', true)));
+    }
+
+    /**
+     * Données des tableaux de bord pour une instance Socle qui moissonne celle-ci.
+     * Authentification par identifiants machine (en-tête Basic), comme les autres points d'accès /hmt.
+     */
+    #[Route('/hmt/tableau-de-bord', methods: ['GET'])]
+    public function donneesPourMachine(Request $request): JsonResponse
+    {
+        $authorisation = (string) $request->headers->get('Authorization', '');
+        $identifiants = str_starts_with($authorisation, 'Basic ') ? base64_decode(substr($authorisation, 6), true) : false;
+        if ($identifiants === false || !str_contains($identifiants, ':')) {
+            throw new BadRequestHttpException('En-tête Authorization (Basic) absent ou invalide.');
+        }
+        [$clientId, $clientSecret] = explode(':', $identifiants, 2);
+
+        return $this->json($this->tdb->getDonneesPourMachine($clientId, $clientSecret, $this->annee($request)));
     }
 
     #[Route('/admin/tableau-de-bord/imports', methods: ['GET'])]
@@ -65,5 +77,18 @@ final class TableauDeBordController extends AbstractController
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="modele_' . $type . '.csv"',
         ]);
+    }
+
+    private function annee(Request $request): ?int
+    {
+        if (!$request->query->has('annee') || $request->query->get('annee') === '') {
+            return null;
+        }
+        $annee = filter_var($request->query->get('annee'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1900, 'max_range' => 2200]]);
+        if ($annee === false) {
+            throw new BadRequestHttpException('Année invalide.');
+        }
+
+        return $annee;
     }
 }

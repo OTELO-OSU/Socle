@@ -193,9 +193,9 @@ final class PlateformeVoter extends Voter
                 if (in_array('ROLE_DIR_OSU', $user->getRoles())) return true;
                 if (in_array('ROLE_DIR_OSU_DELEGUE', $user->getRoles())) return true;
 
-                /** @var Plateforme $subject */
-                $unite = $subject->getLastHistorique()->getLaboratoireOperateur();
-                if ($unite && $unite->estUtilisateurDirOuDirDeleg($user)) return true;
+                // Le sujet est l'unité elle-même (Entite) : son directeur ou un délégué peut l'exporter
+                /** @var Entite $subject */
+                if ($subject->estUtilisateurDirOuDirDeleg($user)) return true;
                 break;
             case self::EXPORTER_ABSOLUMENT_TOUT:
                 if (in_array('ROLE_ADMIN', $user->getRoles())) return true;

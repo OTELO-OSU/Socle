@@ -1,14 +1,17 @@
-import { Box, Button, Card, FormControl, FormLabel, TextField, Typography } from "@mui/material";
+import { Box, Button, Card, FormControl, FormHelperText, FormLabel, IconButton, InputAdornment, TextField, Typography } from "@mui/material";
 import { useContext, useEffect, useState } from "react";
 import { motDePasseOubliePhase2 } from "../services/authService";
 import { SnackbarContext } from "../context/snackbarContext";
 import { useNavigate } from "react-router-dom";
 import type { AxiosError } from "axios";
+import { Visibility, VisibilityOff } from "@mui/icons-material";
 
 export default function ResetMdp() {
 
     const snackbarContext = useContext(SnackbarContext);
     const router = useNavigate();
+    const [showPassword, setShowPassword] = useState(false);
+    const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
 
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
@@ -56,9 +59,15 @@ export default function ResetMdp() {
             return;
         }
 
-        if (mdp.length < 8) {
+        if (Array.from(mdp).length < 8) {
             setPasswordError(true);
             setPasswordErrorMessage('Le mot de passe doit contenir au moins 8 caractères');
+            return;
+        }
+
+        if (!/[^\p{L}\p{N}\p{M}\s]/u.test(mdp)) {
+            setPasswordError(true);
+            setPasswordErrorMessage('Le mot de passe doit contenir au moins un symbole');
             return;
         }
 
@@ -102,7 +111,7 @@ export default function ResetMdp() {
                             error={passwordError}
                             helperText={passwordErrorMessage}
                             id="password"
-                            type="password"
+                            type={showPassword ? "text" : "password"}
                             name="password"
                             placeholder="••••••"
                             autoComplete="current-password"
@@ -110,7 +119,25 @@ export default function ResetMdp() {
                             fullWidth
                             variant="outlined"
                             color={passwordError ? 'error' : 'primary'}
+                            slotProps={{
+                                input: {
+                                    endAdornment: (
+                                        <InputAdornment position="end">
+                                            <IconButton
+                                                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                                                aria-pressed={showPassword}
+                                                onClick={() => setShowPassword((visible) => !visible)}
+                                                onMouseDown={(event) => event.preventDefault()}
+                                                edge="end"
+                                            >
+                                                {showPassword ? <VisibilityOff /> : <Visibility />}
+                                            </IconButton>
+                                        </InputAdornment>
+                                    ),
+                                },
+                            }}
                         />
+                        <FormHelperText>Au moins 8 caractères, dont un symbole (ex. !, ?, #).</FormHelperText>
                     </FormControl>
                     <FormControl>
                         <FormLabel htmlFor="passwordConfirm">Confirmer le mot de passe</FormLabel>
@@ -119,13 +146,30 @@ export default function ResetMdp() {
                             helperText={passwordConfirmErrorMessage}
                             name="passwordConfirm"
                             placeholder="••••••"
-                            type="password"
+                            type={showPasswordConfirm ? "text" : "password"}
                             id="passwordConfirm"
                             autoComplete="current-password"
                             required
                             fullWidth
                             variant="outlined"
                             color={passwordConfirmError ? 'error' : 'primary'}
+                            slotProps={{
+                                input: {
+                                    endAdornment: (
+                                        <InputAdornment position="end">
+                                            <IconButton
+                                                aria-label={showPasswordConfirm ? "Masquer la confirmation du mot de passe" : "Afficher la confirmation du mot de passe"}
+                                                aria-pressed={showPasswordConfirm}
+                                                onClick={() => setShowPasswordConfirm((visible) => !visible)}
+                                                onMouseDown={(event) => event.preventDefault()}
+                                                edge="end"
+                                            >
+                                                {showPasswordConfirm ? <VisibilityOff /> : <Visibility />}
+                                            </IconButton>
+                                        </InputAdornment>
+                                    ),
+                                },
+                            }}
                         />
                     </FormControl>
                     <Button

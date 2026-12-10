@@ -11,6 +11,7 @@ use App\Service\PlateformeService;
 use App\Service\TagService;
 use App\Service\UniteService;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\DBAL\Result;
 use Doctrine\ORM\EntityManagerInterface;
@@ -42,6 +43,27 @@ class PlateformePubliqueCacheTest extends KernelTestCase
             $cache,
             static::getContainer()->get(NormalizerInterface::class)
         );
+    }
+
+    public function testPlateformesInscriptionInclutBrouillonsSansAutresDonnees(): void
+    {
+        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $connection->executeStatement('CREATE TABLE plateforme (id INTEGER PRIMARY KEY, pseudo_id TEXT)');
+        $connection->executeStatement('CREATE TABLE plateforme_historique (id INTEGER PRIMARY KEY, plateforme_id INTEGER, annee INTEGER, nom_officiel TEXT, brouillon BOOLEAN, description TEXT)');
+        $connection->executeStatement("INSERT INTO plateforme VALUES (1, 'P1'), (2, NULL), (3, NULL)");
+        $connection->executeStatement("INSERT INTO plateforme_historique VALUES
+            (1, 1, 2025, 'Ancien nom', 0, 'description publique'),
+            (2, 1, 2026, 'Brouillon récent', 1, 'information privée'),
+            (3, 2, 2026, 'Plateforme validée', 0, 'description')");
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getConnection')->willReturn($connection);
+
+        $service = $this->service($em, new MockHttpClient(), new ArrayAdapter());
+
+        self::assertSame([
+            ['id' => 1, 'nom' => 'Brouillon récent', 'pseudoId' => 'P1'],
+            ['id' => 2, 'nom' => 'Plateforme validée', 'pseudoId' => null],
+        ], $service->getPlateformesInscription());
     }
 
     public function testCacheUneHeureEtOptionLocalesSeulement(): void

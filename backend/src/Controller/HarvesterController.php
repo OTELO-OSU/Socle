@@ -139,9 +139,10 @@ final class HarvesterController extends AbstractController
         if ($request->query->has('tagId') && $tagId === null) {
             throw new BadRequestHttpException($this->translator->trans('tag.exception.tag_id_manquant'));
         }
-        if ($laboId !== null && trim($laboId) === '') {
+        if ($laboId !== null && (!ctype_digit($laboId) || (int) $laboId === 0)) {
             throw new BadRequestHttpException($this->translator->trans('harvester.exception.labo_obligatoire'));
         }
+        $laboId = $laboId === null ? null : (int) $laboId;
 
         $plateformes = $this->hs->getToutesLesPlateformesPourMachine($clientId, $clientSecret, $tagId, $laboId);
 

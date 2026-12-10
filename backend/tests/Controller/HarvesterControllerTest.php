@@ -300,7 +300,7 @@ class HarvesterControllerTest extends WebTestCase
         $harvesterService
             ->expects($this->once())
             ->method('getToutesLesPlateformesPourMachine')
-            ->with('client-123', 'secret-456', null, '3')
+            ->with('client-123', 'secret-456', null, 3)
             ->willReturn([]);
         static::getContainer()->set(HarvesterService::class, $harvesterService);
 

@@ -22,7 +22,7 @@ type AgentAutocompleteFieldSingleProps = AgentAutocompleteBaseProps & {
 type AgentAutocompleteFieldProps = AgentAutocompleteFieldMultipleProps | AgentAutocompleteFieldSingleProps;
 
 function getAgentLabel(agent: Agent) {
-    return `${agent.nom} ${agent.prenom}`;
+    return `${agent.nom} ${agent.prenom} | ${agent.email}`;
 }
 
 export function AgentAutocompleteField({

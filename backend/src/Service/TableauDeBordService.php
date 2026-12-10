@@ -6,6 +6,7 @@ use App\Entity\Instrument;
 use App\Entity\Plateforme;
 use App\Entity\PlateformeHistorique;
 use App\Entity\PlateformeHistoriquePersonnel;
+use App\Entity\PlateformeTags;
 use App\Entity\TableauDeBord\TdbEnqueteReponse;
 use App\Entity\TableauDeBord\TdbEquipementComplement;
 use App\Entity\TableauDeBord\TdbImport;
@@ -22,19 +23,29 @@ use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
  *
  * Les données renvoyées sont limitées aux plateformes que l'utilisateur a le droit de lire (voter LIRE),
  * ce qui permet au frontend de faire tous les croisements et filtres en mémoire, comme Power BI.
+ * Les plateformes des instances moissonnées sont ajoutées par TableauDeBordMoissonnageService,
+ * avec les mêmes règles d'accès que la liste des plateformes (tags de l'utilisateur).
  */
 class TableauDeBordService
 {
     /** Le coût saisi dans Socle est en k€ (formulaire « Coût (k€) »). */
     private const COUT_MULTIPLICATEUR = 1000;
 
+    /** Version du format renvoyé par /hmt/tableau-de-bord, vérifiée par l'instance qui moissonne. */
+    public const VERSION_MOISSONNAGE = 1;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
         private readonly TagService $tagService,
+        private readonly HarvesterService $harvesterService,
+        private readonly TableauDeBordMoissonnageService $moissonnage,
     ) {}
 
-    public function getDonnees(?int $annee = null): array
+    /**
+     * @param bool $avecMoissonnees false : n'interroge pas les instances moissonnées (affichage plus rapide).
+     */
+    public function getDonnees(?int $annee = null, bool $avecMoissonnees = true): array
     {
         $user = $this->security->getUser();
         if (!$user instanceof Utilisateur) {
@@ -42,53 +53,29 @@ class TableauDeBordService
         }
         $estDirection = $this->estDirection($user);
 
-        $tagsNoms = $this->getNomsTags();
-
-        /** @var Plateforme[] $toutes */
-        $toutes = $this->em->getRepository(Plateforme::class)->findAll();
-        $annees = [];
-        $historiques = [];
-        foreach ($toutes as $plateforme) {
+        $lisibles = [];
+        /** @var Plateforme $plateforme */
+        foreach ($this->em->getRepository(Plateforme::class)->findAll() as $plateforme) {
             if ($plateforme->getPlateformeHistoriques()->isEmpty() || $plateforme->getLastHistorique() === null) {
                 continue;
             }
-            if (!$this->security->isGranted(PlateformeVoter::LIRE, $plateforme)) {
-                continue;
-            }
-            foreach ($plateforme->getPlateformeHistoriques() as $h) {
-                if ($h->getAnnee() !== null) {
-                    $annees[$h->getAnnee()] = true;
-                }
-            }
-            $historique = $annee === null ? $plateforme->getLastHistorique() : $this->getHistoriqueAnnee($plateforme, $annee);
-            if ($historique !== null) {
-                $historiques[$plateforme->getId()] = $historique;
+            if ($this->security->isGranted(PlateformeVoter::LIRE, $plateforme)) {
+                $lisibles[] = $plateforme;
             }
         }
 
-        $attributs = $this->getAttributsParPlateforme(array_keys($historiques));
-        $complementsEquipement = $this->getComplementsEquipement();
-        $complementsPersonnel = $estDirection ? $this->getComplementsPersonnel() : [];
-
-        $plateformes = [];
-        $equipements = [];
-        $personnels = [];
-        foreach ($historiques as $plateformeId => $h) {
-            $plateformes[] = $this->normaliserPlateforme($h, $attributs[$plateformeId] ?? [], $tagsNoms);
-            foreach ($h->getInstruments() as $instrument) {
-                if ($instrument->isFutur()) {
-                    continue;
-                }
-                $equipements[] = $this->normaliserEquipement($plateformeId, $instrument, $complementsEquipement[$instrument->getId()] ?? null);
-            }
-            foreach ($h->getPlateformeHistoriquePersonnels() as $personnel) {
-                if ($personnel->getUtilisateur() === null) {
-                    continue;
-                }
-                $personnels[] = $this->normaliserPersonnel($plateformeId, $h->getAnnee(), $personnel, $complementsPersonnel, $estDirection);
+        $donnees = $this->construire($lisibles, $annee, $estDirection);
+        $annees = [];
+        foreach ($donnees['anneesParPlateforme'] as $anneesPlateforme) {
+            foreach ($anneesPlateforme as $a) {
+                $annees[$a] = true;
             }
         }
 
+        $moissonnage = $this->moissonnage->getDonnees($annee, $avecMoissonnees);
+        foreach ($moissonnage['annees'] as $a) {
+            $annees[$a] = true;
+        }
         krsort($annees);
 
         return [
@@ -98,8 +85,125 @@ class TableauDeBordService
                 'donneesRhSensibles' => $estDirection,
                 'imports' => $this->getImports(),
                 'genereLe' => (new \DateTimeImmutable())->format(\DATE_ATOM),
+                'moissonnage' => [
+                    'inclus' => $avecMoissonnees,
+                    'instances' => $moissonnage['instances'],
+                ],
             ],
-            'plateformes' => $plateformes,
+            'plateformes' => array_merge($donnees['plateformes'], $moissonnage['plateformes']),
+            'equipements' => array_merge($donnees['equipements'], $moissonnage['equipements']),
+            'personnels' => array_merge($donnees['personnels'], $moissonnage['personnels']),
+            'enquetes' => array_merge($donnees['enquetes'], $moissonnage['enquetes']),
+        ];
+    }
+
+    /**
+     * Données exposées à une autre instance Socle qui moissonne celle-ci (point d'accès /hmt/tableau-de-bord).
+     *
+     * Périmètre : les plateformes portant un tag du compte machine, comme /hmt/plateformes.
+     * Ni genre ni âge (données RH sensibles), ni réponses d'enquête non rattachées à une plateforme.
+     * L'instance qui moissonne refiltre ensuite selon les droits de son utilisateur (tagsIds).
+     */
+    public function getDonneesPourMachine(string $clientId, string $clientSecret, ?int $annee = null): array
+    {
+        $machine = $this->harvesterService->getUtilisateurMachine($clientId, $clientSecret);
+        $tagsMachine = [];
+        foreach ($machine->getUtilisateur()?->getUtilisateurTags() ?? [] as $tag) {
+            $tagsMachine[] = $tag->getTagId();
+        }
+
+        $plateformes = [];
+        if ($tagsMachine !== []) {
+            /** @var PlateformeTags $association */
+            foreach ($this->em->getRepository(PlateformeTags::class)->findBy(['tagId' => $tagsMachine]) as $association) {
+                $plateforme = $association->getPlateforme();
+                if ($plateforme->getLastHistorique() !== null) {
+                    $plateformes[$plateforme->getId()] = $plateforme;
+                }
+            }
+        }
+
+        $donnees = $this->construire(array_values($plateformes), $annee, false);
+        $tagsIds = [];
+        foreach ($plateformes as $id => $plateforme) {
+            $tagsIds[$id] = array_values(array_unique($plateforme->getPlateformeTagsId()));
+        }
+        foreach ($donnees['plateformes'] as &$ligne) {
+            $ligne['tagsIds'] = $tagsIds[$ligne['id']] ?? [];
+        }
+        unset($ligne);
+
+        $plateformesAnnees = [];
+        foreach ($donnees['anneesParPlateforme'] as $id => $annees) {
+            $plateformesAnnees[] = ['id' => $id, 'tagsIds' => $tagsIds[$id] ?? [], 'annees' => $annees];
+        }
+
+        return [
+            'version' => self::VERSION_MOISSONNAGE,
+            'annee' => $annee,
+            // Années saisies et tags de chaque plateforme du périmètre, y compris celles sans données pour l'année demandée
+            'plateformesAnnees' => $plateformesAnnees,
+            'plateformes' => $donnees['plateformes'],
+            'equipements' => $donnees['equipements'],
+            'personnels' => $donnees['personnels'],
+            'enquetes' => $donnees['enquetes'],
+        ];
+    }
+
+    /**
+     * Construit les lignes des tableaux de bord pour un ensemble de plateformes déjà autorisées.
+     *
+     * @param Plateforme[] $plateformes
+     * @return array{anneesParPlateforme: array<int, list<int>>, plateformes: list<array>, equipements: list<array>, personnels: list<array>, enquetes: list<array>}
+     */
+    private function construire(array $plateformes, ?int $annee, bool $estDirection): array
+    {
+        $tagsNoms = $this->getNomsTags();
+        $anneesParPlateforme = [];
+        $historiques = [];
+        foreach ($plateformes as $plateforme) {
+            $annees = [];
+            foreach ($plateforme->getPlateformeHistoriques() as $h) {
+                if ($h->getAnnee() !== null) {
+                    $annees[$h->getAnnee()] = true;
+                }
+            }
+            $anneesParPlateforme[$plateforme->getId()] = array_keys($annees);
+            $historique = $annee === null ? $plateforme->getLastHistorique() : $this->getHistoriqueAnnee($plateforme, $annee);
+            if ($historique !== null) {
+                $historiques[$plateforme->getId()] = $historique;
+            }
+        }
+
+        $attributs = $this->getAttributsParPlateforme(array_keys($historiques));
+        $complementsEquipement = $historiques === [] ? [] : $this->getComplementsEquipement();
+        $complementsPersonnel = $estDirection && $historiques !== [] ? $this->getComplementsPersonnel() : [];
+
+        $lignesPlateformes = [];
+        $equipements = [];
+        $personnels = [];
+        foreach ($historiques as $plateformeId => $h) {
+            $lignesPlateformes[] = $this->normaliserPlateforme($h, $attributs[$plateformeId] ?? [], $tagsNoms);
+            foreach ($h->getInstruments() as $instrument) {
+                if ($instrument->isFutur()) {
+                    continue;
+                }
+                // Instrument pas encore enregistré (id null) : pas de complément ; PHP 8.5 refuse null comme clé de tableau
+                $idInstrument = $instrument->getId();
+                $complement = $idInstrument === null ? null : ($complementsEquipement[$idInstrument] ?? null);
+                $equipements[] = $this->normaliserEquipement($plateformeId, $instrument, $complement);
+            }
+            foreach ($h->getPlateformeHistoriquePersonnels() as $personnel) {
+                if ($personnel->getUtilisateur() === null) {
+                    continue;
+                }
+                $personnels[] = $this->normaliserPersonnel($plateformeId, $h->getAnnee(), $personnel, $complementsPersonnel, $estDirection);
+            }
+        }
+
+        return [
+            'anneesParPlateforme' => $anneesParPlateforme,
+            'plateformes' => $lignesPlateformes,
             'equipements' => $equipements,
             'personnels' => $personnels,
             'enquetes' => $this->getEnquetes(array_keys($historiques), $estDirection),
@@ -226,6 +330,8 @@ class TableauDeBordService
 
         return [
             'id' => $plateforme->getId(),
+            // null : plateforme de cette instance ; sinon nom d'hôte de l'instance moissonnée
+            'instance' => null,
             'nom' => $h->getNomOfficiel() ?: ('Plateforme n°' . $plateforme->getId()),
             'nomLong' => $h->getFormeDeveloppeeNomOfficiel(),
             'annee' => $h->getAnnee(),
