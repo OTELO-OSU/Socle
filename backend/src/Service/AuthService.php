@@ -203,6 +203,8 @@ class AuthService
             return false;
         }
 
+        $this->envoyerMailVerifAdmin($user);
+
         return true;
     }
 
@@ -337,13 +339,17 @@ class AuthService
             "Bonjour " . $user->getPrenom() . ",\n\nVotre adresse email a été vérifiée avec succès. Un administrateur va maintenant devoir valider votre compte avant que vous puissiez vous connecter. Vous recevrez un email de confirmation une fois que ce sera fait.\n\nMerci de votre patience."
         );
 
-        // Enovyer un email à tous les admins pour les prévenir de la validation de l'email et qu'ils doivent valider le compte
-        // on find les admins sur le fait que le json roles contient "ROLE_ADMIN"
+        $this->envoyerMailVerifAdmin($user);
+    }
+
+    public function envoyerMailVerifAdmin(Utilisateur $user)
+    {
         $admins = $this->em->getRepository(Utilisateur::class)->findByRole("ROLE_ADMIN");
-        foreach ($admins as $admin) {
-            $sujet = "Nouvel utilisateur en attente d'approbation";
-            $body = "Bonjour " . $admin->getPrenom() . ",\n\nL'utilisateur " . $user->getEmail() . " a vérifié son adresse email. Veuillez vous connecter à votre espace admin pour valider ou refuser son compte.";
-            $this->mailerService->sendEmailToUser($admin->getEmail(), $sujet, $body, $this->params->get('front_host') . '/administration');
+        $emailArray = array_map(fn($admin) => $admin->getEmail(), $admins);
+        $sujet = "Nouvel utilisateur en attente d'approbation";
+        $body = "Bonjour,\n\nL'utilisateur " . $user->getEmail() . " a vérifié son adresse email. Veuillez vous connecter à votre espace admin pour valider ou refuser son compte.";
+        if ($emailArray !== []) {
+            $this->mailerService->sendEmailToUser($emailArray, $sujet, $body, $this->params->get('front_host') . '/administration');
         }
     }
 

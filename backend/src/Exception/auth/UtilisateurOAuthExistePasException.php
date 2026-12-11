@@ -6,8 +6,8 @@ class UtilisateurOAuthExistePasException extends \Exception
 {
     protected $payload;
     protected $token;
-    protected $message = "Votre compte n'existe pas encore. Veuillez vous inscrire pour pouvoir vous connecter avec votre compte fédéré.";
-    protected $code = 403;
+    protected $message = "Veuillez renseigner ces informations finaliser votre compte";
+    protected $code = 200;
 
     public function __construct(string $token, ?string $email, ?string $prenom, ?string $nom)
     {
@@ -16,7 +16,8 @@ class UtilisateurOAuthExistePasException extends \Exception
         $this->payload = \base64_encode(json_encode([
             "email" => $email,
             "prenom" => $prenom,
-            "nom" => $nom
+            "nom" => $nom,
+            "code" => $this->code,
         ]));
     }
 
