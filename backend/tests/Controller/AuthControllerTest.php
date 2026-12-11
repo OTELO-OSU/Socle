@@ -913,21 +913,14 @@ class AuthControllerTest extends WebTestCase
         $this->assertEquals(static::getContainer()->get('translator')->trans('auth.succes.email_verifie'), $data['message']);
         $this->assertNull($this->em->getRepository(UtilisateurVerification::class)->findOneBy(['token' => 'token']));
 
-        self::assertEmailCount(3);
+        self::assertEmailCount(2);
         $message = self::getMailerMessage(0);
         $this->assertNotNull($message);
         self::assertEmailAddressContains($message, 'to', 'test@example.com');
-        $message1 = self::getMailerMessage(1);
-        $message2 = self::getMailerMessage(2);
-        $this->assertNotNull($message1);
-        $this->assertNotNull($message2);
-        try {
-            self::assertEmailAddressContains($message1, 'to', 'admin@example.com');
-            self::assertEmailAddressContains($message2, 'to', 'admin2@example.com');
-        } catch (\PHPUnit\Framework\AssertionFailedError) {
-            self::assertEmailAddressContains($message1, 'to', 'admin2@example.com');
-            self::assertEmailAddressContains($message2, 'to', 'admin@example.com');
-        }
+        $adminMessage = self::getMailerMessage(1);
+        $this->assertNotNull($adminMessage);
+        self::assertEmailAddressContains($adminMessage, 'to', 'admin2@example.com');
+        self::assertEmailAddressContains($adminMessage, 'to', 'admin@example.com');
     }
 
     public function testMotDePasseOublieMailInconnu(): void
@@ -974,10 +967,12 @@ class AuthControllerTest extends WebTestCase
 
     public function testMotDePasseOublieRefuseMotDePasseNonConforme(): void
     {
-        foreach ([
-            ['mdp' => 'Court!1', 'message' => 'Le mot de passe doit contenir au moins 8 caractères.'],
-            ['mdp' => 'Nouveau2026', 'message' => 'Le mot de passe doit contenir au moins un symbole.'],
-        ] as $cas) {
+        foreach (
+            [
+                ['mdp' => 'Court!1', 'message' => 'Le mot de passe doit contenir au moins 8 caractères.'],
+                ['mdp' => 'Nouveau2026', 'message' => 'Le mot de passe doit contenir au moins un symbole.'],
+            ] as $cas
+        ) {
             $this->client->request(
                 'PATCH',
                 '/api/mdp-oublie',
