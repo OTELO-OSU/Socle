@@ -24,7 +24,7 @@ class ParametreService
     public function getApplicationSettings(): array
     {
         $settings = [
-            self::NOM_APPLICATION => 'POE',
+            self::NOM_APPLICATION => 'SOCLE',
             self::COULEUR_PRINCIPALE => '#ba272c',
             self::LOGO_APPLICATION => null,
             self::VUE_ACCUEIL => 'carte',

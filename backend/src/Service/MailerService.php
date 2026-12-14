@@ -12,7 +12,8 @@ class MailerService
     public function __construct(
         private MailerInterface $mailer,
         private ParameterBagInterface $params,
-        private LoggerInterface $logger
+        private LoggerInterface $logger,
+        private ParametreService $parametreService
     ) {}
 
     private function escape(?string $value): string
@@ -86,7 +87,7 @@ class MailerService
     <body>
         <div class="container">
             <div class="card">
-                <img src="$safeLogo" alt="Logo" style="width: auto; max-height: 256px;">
+                <img src="$safeLogo" alt="Logo" style="width: auto; max-width: 100%; max-height: 120px; object-fit: contain;">
                 <p>$safeMessage</p>
                 $bodyButton
                 <div class="footer">$safeFooter</div>
@@ -104,7 +105,7 @@ class MailerService
             $email = (new Email())
                 ->from($this->params->get('noreply'))
                 ->to(...(array) $user_mail)
-                ->subject($sujet)
+                ->subject('[' . $this->parametreService->getApplicationSettings()[ParametreService::NOM_APPLICATION] . '] ' . $sujet)
                 ->html($this->generateMailBody($bodyMessage, $bodyLink, $footerMessage))
                 ->text($bodyMessage);
 
