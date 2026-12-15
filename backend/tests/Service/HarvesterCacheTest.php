@@ -121,10 +121,12 @@ class HarvesterCacheTest extends TestCase
 
         $plateforme = new Plateforme();
         $plateforme->addPlateformeHistorique((new PlateformeHistorique())->setNomOfficiel('Alpha')->setBrouillon(false));
+        $plateformeBrouillon = new Plateforme();
+        $plateformeBrouillon->addPlateformeHistorique((new PlateformeHistorique())->setNomOfficiel('Brouillon')->setBrouillon(true));
         $ayantAcces = (new Utilisateur())->setPrenom('Alice')->setNom('Distante')->setEmail('alice@example.org');
         $utilisateurs = $this->createMock(UtilisateurRepository::class);
-        $utilisateurs->expects($this->once())->method('findUserAyantAccesPlateforme')
-            ->with($plateforme)->willReturn([$ayantAcces]);
+        $utilisateurs->expects($this->exactly(2))->method('findUserAyantAccesPlateforme')
+            ->willReturnCallback(static fn(Plateforme $platform): array => $platform === $plateforme ? [$ayantAcces] : []);
 
         $em = $this->createStub(EntityManagerInterface::class);
         $em->method('getRepository')->willReturnCallback(static fn(string $class) => match ($class) {
@@ -132,13 +134,18 @@ class HarvesterCacheTest extends TestCase
             Utilisateur::class => $utilisateurs,
         });
         $plateformeService = $this->createStub(PlateformeService::class);
-        $plateformeService->method('getPlateformeAuxTags')->willReturn([new PlateformeTags($plateforme, 1)]);
+        $plateformeService->method('getPlateformeAuxTags')->willReturn([
+            new PlateformeTags($plateforme, 1),
+            new PlateformeTags($plateformeBrouillon, 1),
+        ]);
         $plateformeService->method('getPlateformePourcentage')->willReturn(50.0);
         $service = new HarvesterService($em, new MockHttpClient(), $this->createStub(Security::class), $plateformeService, $this->createStub(TranslatorInterface::class), new ArrayAdapter());
 
         $resultat = $service->getPlateformeListePourMachine('client', 'secret');
         self::assertSame([$ayantAcces], $resultat[0]->getAyantAcces());
-        self::assertCount(1, $service->getPlateformePubliquePourMachine('client', 'secret'));
+        $listePublique = $service->getPlateformePubliquePourMachine('client', 'secret');
+        self::assertCount(2, $listePublique);
+        self::assertTrue($listePublique[1]->getLastHistorique()->isBrouillon());
     }
 
     public function testCacheExpireApresUneHeureEtDroitsReevalues(): void

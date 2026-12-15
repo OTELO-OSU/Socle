@@ -66,6 +66,35 @@ class PlateformePubliqueCacheTest extends KernelTestCase
         ], $service->getPlateformesInscription());
     }
 
+    public function testPlateformePubliqueInclutLesBrouillons(): void
+    {
+        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $connection->executeStatement('CREATE TABLE plateforme (id INTEGER PRIMARY KEY, pseudo_id TEXT)');
+        $connection->executeStatement('CREATE TABLE plateforme_historique (id INTEGER PRIMARY KEY, plateforme_id INTEGER, annee INTEGER, nom_officiel TEXT, brouillon BOOLEAN)');
+        $connection->executeStatement('CREATE TABLE plateforme_historique_personnel (id INTEGER PRIMARY KEY, plateforme_historique_id INTEGER, utilisateur_id INTEGER)');
+        $connection->executeStatement('CREATE TABLE utilisateur (id INTEGER PRIMARY KEY)');
+        $connection->executeStatement("INSERT INTO plateforme VALUES (1, 'P1'), (2, 'P2')");
+        $connection->executeStatement("INSERT INTO plateforme_historique VALUES (1, 1, 2026, 'Brouillon', 1), (2, 2, 2026, 'Validée', 0)");
+
+        $brouillon = (new Plateforme())->setPseudoId('P1');
+        (new \ReflectionProperty(Plateforme::class, 'id'))->setValue($brouillon, 1);
+        $brouillon->addPlateformeHistorique((new PlateformeHistorique())->setAnnee(2026)->setNomOfficiel('Brouillon')->setBrouillon(true));
+        $validee = (new Plateforme())->setPseudoId('P2');
+        (new \ReflectionProperty(Plateforme::class, 'id'))->setValue($validee, 2);
+        $validee->addPlateformeHistorique((new PlateformeHistorique())->setAnnee(2026)->setNomOfficiel('Validée')->setBrouillon(false));
+
+        $repository = $this->createStub(EntityRepository::class);
+        $repository->method('findBy')->with(['id' => [1, 2]])->willReturn([$brouillon, $validee]);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getConnection')->willReturn($connection);
+        $em->method('getRepository')->willReturn($repository);
+        $service = $this->service($em, new MockHttpClient(), new ArrayAdapter());
+
+        $result = $service->getPlateformePublique(true);
+
+        self::assertSame(['Brouillon', 'Validée'], array_column(array_column($result['plateformes'], 'dernier_historique'), 'nom_officiel'));
+    }
+
     public function testCacheUneHeureEtOptionLocalesSeulement(): void
     {
         $locale = (new Plateforme())->setPseudoId('local');

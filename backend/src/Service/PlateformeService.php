@@ -440,7 +440,7 @@ class PlateformeService
      */
     function getPlateformePublique(bool $localesSeulement = false): array
     {
-        $plateformes = $this->cache->get('plateformes_publiques_locales_v1', function (ItemInterface $item): array {
+        $plateformes = $this->cache->get('plateformes_publiques_locales_v2', function (ItemInterface $item): array {
             $idsQb = $this->em->getConnection()->createQueryBuilder();
             $idsQb
                 ->select('p.id AS plateforme_id', 'ph.nom_officiel AS tri_nom_officiel')
@@ -449,7 +449,6 @@ class PlateformeService
                 ->leftJoin('ph', 'plateforme_historique_personnel', 'pp', 'pp.plateforme_historique_id = ph.id')
                 ->leftJoin('pp', 'utilisateur', 'u', 'u.id = pp.utilisateur_id')
                 ->where('ph.annee = (SELECT MAX(ph2.annee) FROM plateforme_historique ph2 WHERE ph2.plateforme_id = p.id)')
-                ->andWhere('ph.brouillon = false')
                 ->groupBy('p.id, ph.nom_officiel')
                 ->orderBy('ph.nom_officiel', 'ASC');
 
@@ -469,7 +468,7 @@ class PlateformeService
         $harvesters = $localesSeulement ? [] : $this->em->getRepository(Harvester::class)->findAll();
         foreach ($harvesters as $harvester) {
             $host = $harvester->getHost();
-            $cacheKey = 'plateformes_publiques_distantes_v1_' . substr(hash('sha256', json_encode([
+            $cacheKey = 'plateformes_publiques_distantes_v2_' . substr(hash('sha256', json_encode([
                 $host, $harvester->getClientId(), $harvester->getClientSecret()
             ], JSON_THROW_ON_ERROR)), 0, 29);
 
