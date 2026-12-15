@@ -113,10 +113,7 @@ class HarvesterService
 
     public function getPlateformePubliquePourMachine(string $clientId, string $clientSecret): array
     {
-        return array_values(array_filter(
-            $this->getPlateformeListePourMachine($clientId, $clientSecret, false),
-            static fn(Plateforme $plateforme): bool => $plateforme->getLastHistorique()?->isBrouillon() === false
-        ));
+        return $this->getPlateformeListePourMachine($clientId, $clientSecret, false);
     }
 
     public function getToutesLesPlateformesPourMachine(
