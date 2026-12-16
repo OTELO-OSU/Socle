@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { FormProvider, useForm } from "react-hook-form";
 import { createServer } from "vite";
 
-test("les cartes affichent le libellé de l'acheteur local ou distant", async () => {
+test("les cartes affichent le nombre et le libellé de l'acheteur local ou distant", async () => {
     const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] } });
     try {
         const { EquipementActuels } = await server.ssrLoadModule("/src/components/formulairePlateforme/equipements/EquipementsActuels.tsx");
@@ -23,7 +23,7 @@ test("les cartes affichent le libellé de l'acheteur local ou distant", async ()
             const form = useForm({ defaultValues: {
                 dictionnaire,
                 instruments: [false, true].map((futur) => ({
-                    id: futur ? 2 : 1, futur, nom: "Instrument", acheteur_id: acheteurId, source_financement: [],
+                    id: futur ? 2 : 1, futur, nom: "Instrument", nombre: futur ? 7 : 3, acheteur_id: acheteurId, source_financement: [],
                 })),
             } });
             return React.createElement(DictionnaireContext.Provider, { value: dictionnaireLocal },
@@ -39,6 +39,8 @@ test("les cartes affichent le libellé de l'acheteur local ou distant", async ()
             [undefined, null, "Non renseigné"],
         ]) {
             const html = renderToStaticMarkup(React.createElement(Cartes, { dictionnaire, acheteurId }));
+            assert.ok(html.includes("Nombre: 3"));
+            assert.ok(html.includes("Nombre: 7"));
             const acheteurs = html.split(">Acheteur</p>").slice(1);
             assert.equal(acheteurs.length, 2);
             for (const acheteur of acheteurs) {

@@ -55,9 +55,9 @@ class ExcelUniteDistanteTest extends TestCase
     public function testExportAcheteursLocauxEtDistantsPourLesDeuxTemporalites(): void
     {
         $instruments = [
-            ['id' => 1, 'futur' => false, 'nom' => 'Actuel', 'acheteur_id' => 7, 'accessibilite' => 'libre_service', 'operateur' => 'interne_osu', 'mutualise_site' => false, 'mutualise_umr_osu' => false, 'mutualise_autre_instrument' => false],
-            ['id' => 2, 'futur' => true, 'nom' => 'Futur', 'acheteur_id' => 7, 'accessibilite' => 'libre_service', 'operateur' => 'interne_osu'],
-            ['id' => 3, 'futur' => false, 'nom' => 'Sans acheteur', 'acheteur_id' => null, 'mutualise_site' => false, 'mutualise_umr_osu' => false, 'mutualise_autre_instrument' => false],
+            ['id' => 1, 'futur' => false, 'nom' => 'Actuel', 'nombre' => 3, 'acheteur_id' => 7, 'accessibilite' => 'libre_service', 'operateur' => 'interne_osu', 'mutualise_site' => false, 'mutualise_umr_osu' => false, 'mutualise_autre_instrument' => false],
+            ['id' => 2, 'futur' => true, 'nom' => 'Futur', 'nombre' => 7, 'acheteur_id' => 7, 'accessibilite' => 'libre_service', 'operateur' => 'interne_osu'],
+            ['id' => 3, 'futur' => false, 'nom' => 'Sans acheteur', 'nombre' => 0, 'acheteur_id' => null, 'mutualise_site' => false, 'mutualise_umr_osu' => false, 'mutualise_autre_instrument' => false],
             ['id' => 4, 'futur' => true, 'nom' => 'Ancien'],
         ];
         $locale = self::donneesPlateforme(1, 'locale');
@@ -119,6 +119,14 @@ class ExcelUniteDistanteTest extends TestCase
                 self::assertNull($feuille->getCell($colonne . '3')->getValue());
                 self::assertSame('Opérateur distant', $feuille->getCell($colonne . '4')->getValue());
                 self::assertNull($feuille->getCell($colonne . '5')->getValue());
+            }
+            foreach (['Equipements' => ['N', 3, 0], 'Prospectives_Equipements' => ['L', 7, null]] as $nomFeuille => [$colonne, $nombre, $autreNombre]) {
+                $feuille = $classeur->getSheetByName($nomFeuille);
+                self::assertSame('Nombre', $feuille->getCell($colonne . '1')->getValue());
+                self::assertSame($nombre, $feuille->getCell($colonne . '2')->getValue());
+                self::assertSame($autreNombre, $feuille->getCell($colonne . '3')->getValue());
+                self::assertSame($nombre, $feuille->getCell($colonne . '4')->getValue());
+                self::assertSame($autreNombre, $feuille->getCell($colonne . '5')->getValue());
             }
             $classeur->disconnectWorksheets();
         } finally {

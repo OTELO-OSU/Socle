@@ -51,7 +51,7 @@ function InstrumentActuelCard({
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2 }}>
                 <Box sx={{ flex: 1 }}>
                     <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, display: "flex", alignItems: "center", gap: 1 }}>
-                        {instrument.nom || "Equipement sans nom"}
+                        {instrument.nom || "Equipement sans nom"} <Chip label={`Nombre: ${displayValue(instrument.nombre)}`} size="small" color="default" variant="outlined" sx={{ ml: 1 }} />
                     </Typography>
 
                     <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
@@ -300,7 +300,7 @@ function DialogInstrumentActuel({
     };
 
     const handleNextStep = async () => {
-        const isStepOneValid = await trigger(["nom"]);
+        const isStepOneValid = await trigger(["nom", "nombre"]);
 
         if (isStepOneValid) {
             setStep(1);
@@ -340,8 +340,14 @@ function DialogInstrumentActuel({
                                 Général
                             </Typography>
                             <Grid container spacing={2} sx={{ mb: 2 }}>
-                                <Grid size={{ xs: 12 }}>
+                                <Grid size={{ xs: 12, sm: 9 }}>
                                     <RHFTextField rules={{ required: "Le champs nom est requis" }} name="nom" control={control} label="Nom de l'équipement" fullWidth />
+                                </Grid>
+                                <Grid size={{ xs: 12, sm: 3 }}>
+                                    <NombreTextField size="medium" name="nombre" control={control} label="Nombre" fullWidth
+                                        rules={{ required: "Le nombre est requis", validate: (value) => Number.isInteger(value) || "Le nombre doit être entier" }}
+                                        slotProps={{ htmlInput: { inputMode: "numeric", min: 0, step: 1 } }}
+                                    />
                                 </Grid>
                             </Grid>
                             <Stack direction="row" spacing={2} sx={{ mb: 2 }}>

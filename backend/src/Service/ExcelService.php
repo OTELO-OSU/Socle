@@ -573,6 +573,7 @@ class ExcelService
             "Acheteur",
             "Accessibilité",
             "Opérateur",
+            "Nombre",
         ];
 
         $sheet8Array = [];
@@ -617,6 +618,7 @@ class ExcelService
             "Acheteur",
             "Accessibilité",
             "Opérateur",
+            "Nombre",
         ];
 
         $sheet10Array = [];
@@ -970,6 +972,7 @@ class ExcelService
                         $this->formatFinanceur($instrument["acheteur_id"] ?? null, $references),
                         $this->formatOptionInstrument($instrument["accessibilite"] ?? null, 'accessibilite', $references),
                         $this->formatOptionInstrument($instrument["operateur"] ?? null, 'operateur', $references),
+                        $instrument["nombre"] ?? '',
                     ];
 
                     foreach ($instrument["source_financement"] ?? [] as $financement) {
@@ -1014,6 +1017,7 @@ class ExcelService
                         $this->formatFinanceur($instrument["acheteur_id"] ?? null, $references),
                         $this->formatOptionInstrument($instrument["accessibilite"] ?? null, 'accessibilite', $references),
                         $this->formatOptionInstrument($instrument["operateur"] ?? null, 'operateur', $references),
+                        $instrument["nombre"] ?? '',
                     ];
 
                     foreach ($instrument["source_financement"] ?? [] as $financement) {
