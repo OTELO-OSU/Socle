@@ -8,6 +8,8 @@ import { DictionnaireContext } from "../../../context/dictionnaireContext";
 import type { Instrument, PlateformeDictionnaire, SourceFinancement } from "../../../services/plateformeService";
 import NombreTextField from "../../NombreTextField";
 import { Add, Delete } from "@mui/icons-material";
+import AcheteurInstrument from "./AcheteurInstrument";
+import { formatEmployeurLabel } from "../../../services/formatLabelService";
 
 function InstrumentActuelCard({
     instrument,
@@ -74,6 +76,14 @@ function InstrumentActuelCard({
                         <Grid size={{ xs: 12, sm: 6 }}>
                             <Typography variant="body2" color="text.secondary">Valeur de remplacement</Typography>
                             <Typography variant="body1">{displayValue(instrument.valeur_remplacement, " k€")}</Typography>
+                        </Grid>
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                            <Typography variant="body2" color="text.secondary">Acheteur</Typography>
+                            <Typography variant="body1">{instrument.acheteur_id == null ? "Non renseigné" : formatEmployeurLabel(
+                                plateformeDictionnaire
+                                    ? plateformeDictionnaire.employeurs?.[String(instrument.acheteur_id)]
+                                    : dictionnaireContext.employeur.find((employeur) => employeur.id === instrument.acheteur_id)
+                            ) || "Acheteur inconnu"}</Typography>
                         </Grid>
                     </Grid>
 
@@ -207,6 +217,7 @@ function DialogInstrumentActuel({
                 cout: null,
                 valeur_remplacement: null,
                 duree_utilisation: null,
+                acheteur_id: null,
                 source_financement: [],
             });
             return;
@@ -221,6 +232,7 @@ function DialogInstrumentActuel({
             cout: instrumentToEdit.cout ?? null,
             valeur_remplacement: instrumentToEdit.valeur_remplacement ?? null,
             duree_utilisation: instrumentToEdit.duree_utilisation ?? null,
+            acheteur_id: instrumentToEdit.acheteur_id ?? null,
             source_financement: instrumentToEdit.source_financement.map((source) => ({
                 financeur_id: source.financeur_id ?? null,
                 taux: source.taux,
@@ -264,6 +276,7 @@ function DialogInstrumentActuel({
             cout: data.cout ?? null,
             valeur_remplacement: data.valeur_remplacement ?? null,
             duree_utilisation: data.duree_utilisation ?? null,
+            acheteur_id: data.acheteur_id ?? null,
             source_financement: (data.source_financement || []).map((source) => ({
                 financeur_id: source.financeur_id ?? null,
                 taux: Number(source.taux),
@@ -354,6 +367,7 @@ function DialogInstrumentActuel({
                         </Box>
                     }
                     {step === 1 && <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2, p: 2 }}>
+                        <AcheteurInstrument />
                         <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: "bold" }}>
                             Sources de financement
                         </Typography>

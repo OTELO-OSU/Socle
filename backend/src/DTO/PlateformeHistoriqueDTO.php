@@ -208,6 +208,13 @@ class PlateformeHistoriqueDTO
                 new Assert\Optional([
                     new Assert\Type('integer'),
                 ]),
+                'acheteur_id' =>
+                new Assert\Optional([
+                    new Assert\Sequentially([
+                        new Assert\Type('integer'),
+                        new EntityExists(entity: 'App\Entity\Entite', extraField: 'employeur'),
+                    ]),
+                ]),
                 'source_financement' =>
                 new Assert\Required([
                     new Assert\All([

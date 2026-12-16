@@ -9,6 +9,8 @@ import { DictionnaireContext } from "../../../context/dictionnaireContext";
 import { RHFSelect } from "../../RHFTextSelect";
 import type { Instrument, PlateformeDictionnaire, SourceFinancement } from "../../../services/plateformeService";
 import NombreTextField from "../../NombreTextField";
+import AcheteurInstrument from "./AcheteurInstrument";
+import { formatEmployeurLabel } from "../../../services/formatLabelService";
 
 function InstrumentFuturCard({
     instrument,
@@ -76,6 +78,14 @@ function InstrumentFuturCard({
                                         ?? dictionnaireContext.operations.find((o) => o.id === instrument.operation_id)?.nom
                                     : null
                             )}</Typography>
+                        </Grid>
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                            <Typography variant="body2" color="text.secondary">Acheteur</Typography>
+                            <Typography variant="body1">{instrument.acheteur_id == null ? "Non renseigné" : formatEmployeurLabel(
+                                plateformeDictionnaire
+                                    ? plateformeDictionnaire.employeurs?.[String(instrument.acheteur_id)]
+                                    : dictionnaireContext.employeur.find((employeur) => employeur.id === instrument.acheteur_id)
+                            ) || "Acheteur inconnu"}</Typography>
                         </Grid>
                     </Grid>
 
@@ -219,6 +229,7 @@ function DialogInstrumentFutur({
                 operation_id: null,
                 annee_achat_envisagee: null,
                 cout: null,
+                acheteur_id: null,
                 source_financement: [],
             });
             return;
@@ -232,6 +243,7 @@ function DialogInstrumentFutur({
             operation_id: instrumentToEdit.operation_id ?? null,
             annee_achat_envisagee: instrumentToEdit.annee_achat_envisagee ?? null,
             cout: instrumentToEdit.cout ?? null,
+            acheteur_id: instrumentToEdit.acheteur_id ?? null,
             source_financement: instrumentToEdit.source_financement.map((source) => ({
                 financeur_id: source.financeur_id ?? null,
                 taux: source.taux,
@@ -262,6 +274,7 @@ function DialogInstrumentFutur({
             operation_id: data.operation_id ?? null,
             annee_achat_envisagee: data.annee_achat_envisagee ?? null,
             cout: data.cout ?? null,
+            acheteur_id: data.acheteur_id ?? null,
             source_financement: (data.source_financement || []).map((source) => ({
                 financeur_id: source.financeur_id ?? null,
                 taux: Number(source.taux),
@@ -342,6 +355,7 @@ function DialogInstrumentFutur({
                         </Box>
                     }
                     {step === 1 && <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2, p: 2 }}>
+                        <AcheteurInstrument />
                         <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: "bold" }}>
                             Sources de financement
                         </Typography>

@@ -57,6 +57,9 @@ class Instrument
     #[ORM\ManyToOne(inversedBy: 'instruments')]
     private ?Operation $operation = null;
 
+    #[ORM\ManyToOne]
+    private ?Entite $acheteur = null;
+
     #[ORM\Column(nullable: true)]
     #[SerializedName("annee_achat_envisagee")]
     #[Groups(["plateforme:detail"])]
@@ -239,6 +242,25 @@ class Instrument
     public function setOperation(?Operation $operation): static
     {
         $this->operation = $operation;
+
+        return $this;
+    }
+
+    #[Groups(["plateforme:detail"])]
+    #[SerializedName('acheteur_id')]
+    public function getAcheteurId(): ?int
+    {
+        return $this->acheteur?->getId();
+    }
+
+    public function getAcheteur(): ?Entite
+    {
+        return $this->acheteur;
+    }
+
+    public function setAcheteur(?Entite $acheteur): static
+    {
+        $this->acheteur = $acheteur;
 
         return $this;
     }

@@ -1456,6 +1456,7 @@ class PlateformeHistorique
 
         foreach ($this->instruments as $instrument) {
             $this->ajouterReference($dictionnaire['instruments'], $instrument->getId(), $instrument->getNom());
+            $this->ajouterEntite($dictionnaire['employeurs'], $instrument->getAcheteur());
             $this->ajouterReference(
                 $dictionnaire['operations'],
                 $instrument->getOperation()?->getId(),

@@ -212,6 +212,7 @@ class PlateformeService
         $newInstrument->setValeurRemplacement($instrument->getValeurRemplacement());
         $newInstrument->setDureeUtilisation($instrument->getDureeUtilisation());
         $newInstrument->setOperation($instrument->getOperation());
+        $newInstrument->setAcheteur($instrument->getAcheteur());
         $newInstrument->setAnneeAchatEnvisagee($instrument->getAnneeAchatEnvisagee());
         $newInstrument->setFutur((bool) $instrument->isFutur());
         $newInstrument->setContratMaintenance($instrument->getContratMaintenance());
@@ -1063,6 +1064,7 @@ class PlateformeService
 
     private function appliquerChampsInstrumentActuel(Instrument $instrumentEntity, array $instrument): void
     {
+        $this->appliquerAcheteurInstrument($instrumentEntity, $instrument);
         $instrumentEntity->setNom($instrument["nom"]);
         $instrumentEntity->setMarque($instrument["marque"]);
         $instrumentEntity->setModele($instrument["modele"]);
@@ -1091,6 +1093,7 @@ class PlateformeService
 
     private function appliquerChampsInstrumentFutur(Instrument $instrumentEntity, array $instrument): void
     {
+        $this->appliquerAcheteurInstrument($instrumentEntity, $instrument);
         $instrumentEntity->setNom($instrument["nom"]);
         $instrumentEntity->setMarque($instrument["marque"]);
         $instrumentEntity->setModele($instrument["modele"]);
@@ -1100,6 +1103,14 @@ class PlateformeService
         $instrumentEntity->setCout($instrument["cout"]);
         $instrumentEntity->setOperation($instrument["operation_id"] ? $this->em->getReference(Operation::class, $instrument["operation_id"]) : null);
         $instrumentEntity->setFutur(true);
+    }
+
+    private function appliquerAcheteurInstrument(Instrument $instrumentEntity, array $instrument): void
+    {
+        if (array_key_exists('acheteur_id', $instrument)) {
+            $acheteurId = $instrument['acheteur_id'];
+            $instrumentEntity->setAcheteur($acheteurId === null ? null : $this->em->getReference(Entite::class, $acheteurId));
+        }
     }
 
     private function synchroniserMutualisationsInstrumentActuel(Instrument $instrumentEntity, array $mutualisations): void

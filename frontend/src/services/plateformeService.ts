@@ -175,6 +175,7 @@ export type Instrument = {
     operation_id?: number | null;
     annee_achat_envisagee?: number | null;
     futur: boolean;
+    acheteur_id?: number | null;
     source_financement: SourceFinancement[]
     contrat_maintenance_id?: number | null;
     commentaire_nature_contrat?: string | null;

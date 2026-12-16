@@ -39,6 +39,7 @@ class ExcelService
         'tutelles_secondaires_ids' => 'entite',
         'financeur_id' => 'entite',
         'employeur_id' => 'entite',
+        'acheteur_id' => 'entite',
         'universite_rattachement_id' => 'entite',
         'type_contrat_id' => 'contrat_personnel',
         'corps_id' => 'corps',
@@ -547,6 +548,7 @@ class ExcelService
             "Cout_Achat_k€_Equipemenent",
             "Valeur_Actuelle_k€_Equipement",
             "Amortissement_annee",
+            "Acheteur",
         ];
 
         $sheet8Array = [];
@@ -588,6 +590,7 @@ class ExcelService
             "Modèle",
             "Annee_achat_Equipement_Prospective",
             "Cout_Achat_k€_Equipemenent_Prospective",
+            "Acheteur",
         ];
 
         $sheet10Array = [];
@@ -938,6 +941,7 @@ class ExcelService
                         $instrument["cout"] ?? '',
                         $instrument["valeur_remplacement"] ?? '',
                         $instrument["duree_utilisation"] ?? '',
+                        $this->formatFinanceur($instrument["acheteur_id"] ?? null, $references),
                     ];
 
                     foreach ($instrument["source_financement"] ?? [] as $financement) {
@@ -979,6 +983,7 @@ class ExcelService
                         $instrument["modele"] ?? '',
                         $instrument["annee_acquisition"] ?? '',
                         $instrument["cout"] ?? '',
+                        $this->formatFinanceur($instrument["acheteur_id"] ?? null, $references),
                     ];
 
                     foreach ($instrument["source_financement"] ?? [] as $financement) {
