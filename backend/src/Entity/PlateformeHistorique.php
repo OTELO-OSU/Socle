@@ -1387,6 +1387,7 @@ class PlateformeHistorique
             'methodes_tarif' => [],
             'instruments' => [],
             'accessibilites_instrument' => Instrument::ACCESSIBILITES,
+            'operateurs_instrument' => Instrument::OPERATEURS,
             'corps' => [],
             'types_contrat' => [],
             'employeurs' => [],

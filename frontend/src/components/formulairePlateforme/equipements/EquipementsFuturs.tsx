@@ -12,6 +12,7 @@ import NombreTextField from "../../NombreTextField";
 import AcheteurInstrument from "./AcheteurInstrument";
 import { formatEmployeurLabel } from "../../../services/formatLabelService";
 import AccessibiliteInstrument, { AccessibiliteInstrumentCard } from "./AccessibiliteInstrument";
+import OperateurInstrument, { OperateurInstrumentCard } from "./OperateurInstrument";
 
 function InstrumentFuturCard({
     instrument,
@@ -89,6 +90,7 @@ function InstrumentFuturCard({
                             ) || "Acheteur inconnu"}</Typography>
                         </Grid>
                         <AccessibiliteInstrumentCard accessibilite={instrument.accessibilite} dictionnaireDistant={plateformeDictionnaire} />
+                        <OperateurInstrumentCard operateur={instrument.operateur} dictionnaireDistant={plateformeDictionnaire} />
                     </Grid>
 
                     <Divider sx={{ my: 1.5 }} />
@@ -233,6 +235,7 @@ function DialogInstrumentFutur({
                 cout: null,
                 acheteur_id: null,
                 accessibilite: null,
+                operateur: null,
                 source_financement: [],
             });
             return;
@@ -248,6 +251,7 @@ function DialogInstrumentFutur({
             cout: instrumentToEdit.cout ?? null,
             acheteur_id: instrumentToEdit.acheteur_id ?? null,
             accessibilite: instrumentToEdit.accessibilite ?? null,
+            operateur: instrumentToEdit.operateur ?? null,
             source_financement: instrumentToEdit.source_financement.map((source) => ({
                 financeur_id: source.financeur_id ?? null,
                 taux: source.taux,
@@ -280,6 +284,7 @@ function DialogInstrumentFutur({
             cout: data.cout ?? null,
             acheteur_id: data.acheteur_id ?? null,
             accessibilite: data.accessibilite ?? null,
+            operateur: data.operateur ?? null,
             source_financement: (data.source_financement || []).map((source) => ({
                 financeur_id: source.financeur_id ?? null,
                 taux: Number(source.taux),
@@ -340,6 +345,7 @@ function DialogInstrumentFutur({
                                 <RHFTextField name="modele" control={control} label="Modèle" fullWidth sx={{ mb: 2 }} />
                             </Stack>
                             <AccessibiliteInstrument />
+                            <OperateurInstrument />
                             <RHFSelect name="operation_id" items={dictionnaireContext.operationsOptions} control={control} label="Type d'opération" fullWidth sx={{ mb: 2 }}>
                             </RHFSelect>
                             <NombreTextField name="annee_achat_envisagee" label="Année d'achat envisagée" type="number" fullWidth sx={{ mb: 2 }} />

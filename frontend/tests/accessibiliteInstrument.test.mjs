@@ -34,18 +34,36 @@ test("le select et les cartes utilisent les libellés du dictionnaire", async ()
         const chargement = renderToStaticMarkup(React.createElement(Champ, { valeur: null, statut: "chargement" }));
         assert.ok(chargement.includes("Chargement des options"));
 
+        const { default: OperateurInstrument } = await server.ssrLoadModule("/src/components/formulairePlateforme/equipements/OperateurInstrument.tsx");
+        function ChampOperateur({ valeur, statut }) {
+            const form = useForm({ defaultValues: { operateur: valeur } });
+            return React.createElement(DictionnaireContext.Provider, { value: {
+                operateursInstrument: statut === "pret" ? [{ value: "interne_umr", label: "Interne UMR" }] : [],
+                operateursInstrumentStatut: statut,
+            } }, React.createElement(FormProvider, form, React.createElement(OperateurInstrument)));
+        }
+
+        const operateur = renderToStaticMarkup(React.createElement(ChampOperateur, { valeur: "interne_umr", statut: "pret" }));
+        assert.ok(operateur.includes("Interne UMR"));
+        assert.ok(operateur.includes('value="interne_umr"'));
+        const erreurOperateur = renderToStaticMarkup(React.createElement(ChampOperateur, { valeur: "interne_umr", statut: "erreur" }));
+        assert.ok(erreurOperateur.includes("Impossible de charger les options d&#x27;opérateur"));
+        assert.ok(erreurOperateur.includes('value="interne_umr"'));
+
         const { EquipementActuels } = await server.ssrLoadModule("/src/components/formulairePlateforme/equipements/EquipementsActuels.tsx");
         const { EquipementFuturs } = await server.ssrLoadModule("/src/components/formulairePlateforme/equipements/EquipementsFuturs.tsx");
-        function Cartes({ valeur, statut, dictionnaire }) {
+        function Cartes({ valeur, statut, dictionnaire, valeurOperateur, statutOperateur = "pret" }) {
             const form = useForm({ defaultValues: {
                 dictionnaire,
                 instruments: [false, true].map((futur) => ({
-                    id: futur ? 2 : 1, futur, nom: "Instrument", accessibilite: valeur, source_financement: [],
+                    id: futur ? 2 : 1, futur, nom: "Instrument", accessibilite: valeur, operateur: valeurOperateur, source_financement: [],
                 })),
             } });
             return React.createElement(DictionnaireContext.Provider, { value: {
                 accessibilitesInstrument: options,
                 accessibilitesInstrumentStatut: statut,
+                operateursInstrument: [{ value: "interne_umr", label: "Interne UMR" }],
+                operateursInstrumentStatut: statutOperateur,
                 employeur: [],
                 sourcesFinancement: [],
                 operations: [],
@@ -64,6 +82,25 @@ test("le select et les cartes utilisent les libellés du dictionnaire", async ()
         ]) {
             const html = renderToStaticMarkup(React.createElement(Cartes, { valeur, statut, dictionnaire }));
             const champs = html.split(">Accessibilité</p>").slice(1);
+            assert.equal(champs.length, 2);
+            for (const champ of champs) {
+                assert.ok(champ.split("</p>")[0].includes(`>${attendu}`), attendu);
+            }
+        }
+
+        for (const [valeurOperateur, statutOperateur, dictionnaire, attendu] of [
+            ["interne_umr", "pret", undefined, "Interne UMR"],
+            ["interne_umr", "pret", { operateurs_instrument: { interne_umr: "Libellé distant" } }, "Libellé distant"],
+            ["interne_umr", "pret", {}, "Interne UMR"],
+            ["autre", "pret", undefined, "Opérateur inconnu (autre)"],
+            ["interne_umr", "chargement", undefined, "Chargement..."],
+            ["interne_umr", "erreur", undefined, "Opérateur indisponible"],
+            [null, "pret", undefined, "Non renseigné"],
+        ]) {
+            const html = renderToStaticMarkup(React.createElement(Cartes, {
+                valeur: null, statut: "pret", valeurOperateur, statutOperateur, dictionnaire,
+            }));
+            const champs = html.split(">Opérateur</p>").slice(1);
             assert.equal(champs.length, 2);
             for (const champ of champs) {
                 assert.ok(champ.split("</p>")[0].includes(`>${attendu}`), attendu);

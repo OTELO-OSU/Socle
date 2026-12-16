@@ -11,6 +11,7 @@ import { Add, Delete } from "@mui/icons-material";
 import AcheteurInstrument from "./AcheteurInstrument";
 import { formatEmployeurLabel } from "../../../services/formatLabelService";
 import AccessibiliteInstrument, { AccessibiliteInstrumentCard } from "./AccessibiliteInstrument";
+import OperateurInstrument, { OperateurInstrumentCard } from "./OperateurInstrument";
 
 function InstrumentActuelCard({
     instrument,
@@ -87,6 +88,7 @@ function InstrumentActuelCard({
                             ) || "Acheteur inconnu"}</Typography>
                         </Grid>
                         <AccessibiliteInstrumentCard accessibilite={instrument.accessibilite} dictionnaireDistant={plateformeDictionnaire} />
+                        <OperateurInstrumentCard operateur={instrument.operateur} dictionnaireDistant={plateformeDictionnaire} />
                     </Grid>
 
                     <Divider sx={{ my: 1.5 }} />
@@ -221,6 +223,7 @@ function DialogInstrumentActuel({
                 duree_utilisation: null,
                 acheteur_id: null,
                 accessibilite: null,
+                operateur: null,
                 source_financement: [],
             });
             return;
@@ -237,6 +240,7 @@ function DialogInstrumentActuel({
             duree_utilisation: instrumentToEdit.duree_utilisation ?? null,
             acheteur_id: instrumentToEdit.acheteur_id ?? null,
             accessibilite: instrumentToEdit.accessibilite ?? null,
+            operateur: instrumentToEdit.operateur ?? null,
             source_financement: instrumentToEdit.source_financement.map((source) => ({
                 financeur_id: source.financeur_id ?? null,
                 taux: source.taux,
@@ -282,6 +286,7 @@ function DialogInstrumentActuel({
             duree_utilisation: data.duree_utilisation ?? null,
             acheteur_id: data.acheteur_id ?? null,
             accessibilite: data.accessibilite ?? null,
+            operateur: data.operateur ?? null,
             source_financement: (data.source_financement || []).map((source) => ({
                 financeur_id: source.financeur_id ?? null,
                 taux: Number(source.taux),
@@ -344,6 +349,7 @@ function DialogInstrumentActuel({
                                 <RHFTextField name="modele" control={control} label="Modèle" fullWidth sx={{ mb: 2 }} />
                             </Stack>
                             <AccessibiliteInstrument />
+                            <OperateurInstrument />
                             <NombreTextField size="medium" name="annee_acquisition" label="Année d'acquisition" type="number" fullWidth sx={{ mb: 2 }} />
                             <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
                                 <NombreTextField

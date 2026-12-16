@@ -214,6 +214,7 @@ class PlateformeService
         $newInstrument->setOperation($instrument->getOperation());
         $newInstrument->setAcheteur($instrument->getAcheteur());
         $newInstrument->setAccessibilite($instrument->getAccessibilite());
+        $newInstrument->setOperateur($instrument->getOperateur());
         $newInstrument->setAnneeAchatEnvisagee($instrument->getAnneeAchatEnvisagee());
         $newInstrument->setFutur((bool) $instrument->isFutur());
         $newInstrument->setContratMaintenance($instrument->getContratMaintenance());
@@ -1114,6 +1115,9 @@ class PlateformeService
         }
         if (array_key_exists('accessibilite', $instrument)) {
             $instrumentEntity->setAccessibilite($instrument['accessibilite']);
+        }
+        if (array_key_exists('operateur', $instrument)) {
+            $instrumentEntity->setOperateur($instrument['operateur']);
         }
     }
 

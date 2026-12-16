@@ -220,6 +220,10 @@ class PlateformeHistoriqueDTO
                 new Assert\Optional([
                     new Assert\Choice(callback: [Instrument::class, 'getCodesAccessibilite'], message: 'L’accessibilité de l’équipement est invalide.'),
                 ]),
+                'operateur' =>
+                new Assert\Optional([
+                    new Assert\Choice(callback: [Instrument::class, 'getCodesOperateur'], message: 'L’opérateur de l’équipement est invalide.'),
+                ]),
                 'source_financement' =>
                 new Assert\Required([
                     new Assert\All([

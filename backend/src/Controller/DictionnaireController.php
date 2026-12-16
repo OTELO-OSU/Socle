@@ -31,12 +31,23 @@ final class DictionnaireController extends AbstractController
     #[Route('/dictionnaire/accessibilites_instrument', methods: ['GET'])]
     public function getAccessibilitesInstrument(): Response
     {
+        return $this->json($this->optionsInstrument(Instrument::ACCESSIBILITES));
+    }
+
+    #[Route('/dictionnaire/operateurs_instrument', methods: ['GET'])]
+    public function getOperateursInstrument(): Response
+    {
+        return $this->json($this->optionsInstrument(Instrument::OPERATEURS));
+    }
+
+    private function optionsInstrument(array $valeurs): array
+    {
         $options = [];
-        foreach (Instrument::ACCESSIBILITES as $code => $libelle) {
+        foreach ($valeurs as $code => $libelle) {
             $options[] = ['value' => $code, 'label' => $libelle];
         }
 
-        return $this->json($options);
+        return $options;
     }
 
     #[Route('/dictionnaire/treeview_financement', methods: ['GET'])]

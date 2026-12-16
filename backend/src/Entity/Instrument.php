@@ -20,9 +20,21 @@ class Instrument
         'personnel_dedie' => 'Personnel dédié',
     ];
 
+    public const OPERATEURS = [
+        'tous' => 'Tous',
+        'collaborateur_academique' => 'Collaborateur académique',
+        'interne_osu' => 'Interne OSU',
+        'interne_umr' => 'Interne UMR',
+    ];
+
     public static function getCodesAccessibilite(): array
     {
         return array_keys(self::ACCESSIBILITES);
+    }
+
+    public static function getCodesOperateur(): array
+    {
+        return array_keys(self::OPERATEURS);
     }
 
     #[ORM\Id]
@@ -75,6 +87,10 @@ class Instrument
     #[ORM\Column(length: 255, nullable: true)]
     #[Groups(["plateforme:detail"])]
     private ?string $accessibilite = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Groups(["plateforme:detail"])]
+    private ?string $operateur = null;
 
     #[ORM\Column(nullable: true)]
     #[SerializedName("annee_achat_envisagee")]
@@ -289,6 +305,18 @@ class Instrument
     public function setAccessibilite(?string $accessibilite): static
     {
         $this->accessibilite = $accessibilite;
+
+        return $this;
+    }
+
+    public function getOperateur(): ?string
+    {
+        return $this->operateur;
+    }
+
+    public function setOperateur(?string $operateur): static
+    {
+        $this->operateur = $operateur;
 
         return $this;
     }

@@ -138,6 +138,7 @@ export type PlateformeDictionnaire = {
     methodes_tarif: Record<string, DictionnaireReference>;
     instruments: Record<string, DictionnaireReference>;
     accessibilites_instrument?: Record<string, string>;
+    operateurs_instrument?: Record<string, string>;
     corps: Record<string, DictionnaireReference>;
     types_contrat: Record<string, DictionnaireReference>;
     employeurs: Record<string, DictionnaireReference>;
@@ -178,6 +179,7 @@ export type Instrument = {
     futur: boolean;
     acheteur_id?: number | null;
     accessibilite?: string | null;
+    operateur?: string | null;
     source_financement: SourceFinancement[]
     contrat_maintenance_id?: number | null;
     commentaire_nature_contrat?: string | null;

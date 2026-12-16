@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { AuthContext } from '../context/authContext';
 import { DictionnaireContext } from '../context/dictionnaireContext';
-import { fetchAccessibilitesInstrument, fetchBaps, fetchCnus, fetchCorps, fetchDeterminationTarifPlateforme, fetchEmployeurs, fetchModalitesRecrutement, fetchOperations, fetchSectionCnrs, fetchSourcesFinancement, fetchTreeViewFinancement, fetchTypeContrats, fetchTypesContratsMaintenance, fetchUnites, fetchUniversites, fetchVilles, type AccessibiliteInstrument, type Bap, type Cnu, type Corps, type Employeur, type MethodeDeterminationTarif, type ModaliteRecrutement, type Operation, type SectionCnrs, type SourceFinancement, type TreeNode, type TypeContrat, type TypeContratMaintenance, type Unite, type Universite, type Ville } from '../services/dictionnaireService';
+import { fetchAccessibilitesInstrument, fetchBaps, fetchCnus, fetchCorps, fetchDeterminationTarifPlateforme, fetchEmployeurs, fetchModalitesRecrutement, fetchOperateursInstrument, fetchOperations, fetchSectionCnrs, fetchSourcesFinancement, fetchTreeViewFinancement, fetchTypeContrats, fetchTypesContratsMaintenance, fetchUnites, fetchUniversites, fetchVilles, type OptionInstrument, type Bap, type Cnu, type Corps, type Employeur, type MethodeDeterminationTarif, type ModaliteRecrutement, type Operation, type SectionCnrs, type SourceFinancement, type TreeNode, type TypeContrat, type TypeContratMaintenance, type Unite, type Universite, type Ville } from '../services/dictionnaireService';
 import { formatBapLabel, formatCnuLabel, formatEmployeurLabel, formatSectionCnrsLabel, formatUniteLabel, formatUniversiteLabel, formatVilleLabel } from '../services/formatLabelService';
 import { fetchTags, type Tag } from '../services/tagsService';
 
@@ -9,6 +9,8 @@ export type SelectOption = {
     value: string | number;
     label: string;
 };
+
+export type StatutDictionnaire = 'chargement' | 'erreur' | 'pret';
 
 export type DictionnaireType = {
     ville: Ville[],
@@ -38,8 +40,10 @@ export type DictionnaireType = {
     tags: Tag[];
     tagsOptions: SelectOption[];
     modalitesRecrutement: ModaliteRecrutement[];
-    accessibilitesInstrument: AccessibiliteInstrument[];
-    accessibilitesInstrumentStatut: 'chargement' | 'erreur' | 'pret';
+    accessibilitesInstrument: OptionInstrument[];
+    accessibilitesInstrumentStatut: StatutDictionnaire;
+    operateursInstrument: OptionInstrument[];
+    operateursInstrumentStatut: StatutDictionnaire;
 }
 
 const defaultDictionnaire: DictionnaireType = {
@@ -72,6 +76,8 @@ const defaultDictionnaire: DictionnaireType = {
     modalitesRecrutement: [],
     accessibilitesInstrument: [],
     accessibilitesInstrumentStatut: 'chargement',
+    operateursInstrument: [],
+    operateursInstrumentStatut: 'chargement',
 };
 
 export function DictionnaireProvider({ children }: { children: React.ReactNode }) {
@@ -108,7 +114,8 @@ export function DictionnaireProvider({ children }: { children: React.ReactNode }
                 universiteResult,
                 tagsResult,
                 modalitesRecrutementResult,
-                accessibilitesInstrumentResult
+                accessibilitesInstrumentResult,
+                operateursInstrumentResult
             ] = await Promise.allSettled([
                 fetchUnites(),
                 fetchVilles(),
@@ -126,7 +133,8 @@ export function DictionnaireProvider({ children }: { children: React.ReactNode }
                 fetchUniversites(),
                 fetchTags(),
                 fetchModalitesRecrutement(),
-                fetchAccessibilitesInstrument()
+                fetchAccessibilitesInstrument(),
+                fetchOperateursInstrument()
             ]);
 
             const unite = getSettledValue(uniteResult, defaultDictionnaire.unite);
@@ -188,6 +196,8 @@ export function DictionnaireProvider({ children }: { children: React.ReactNode }
                     modalitesRecrutement,
                     accessibilitesInstrument: getSettledValue(accessibilitesInstrumentResult, []),
                     accessibilitesInstrumentStatut: accessibilitesInstrumentResult.status === 'fulfilled' ? 'pret' : 'erreur',
+                    operateursInstrument: getSettledValue(operateursInstrumentResult, []),
+                    operateursInstrumentStatut: operateursInstrumentResult.status === 'fulfilled' ? 'pret' : 'erreur',
                 }));
             }
         };

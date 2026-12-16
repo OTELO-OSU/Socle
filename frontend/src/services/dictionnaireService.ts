@@ -105,13 +105,18 @@ export type ModaliteRecrutement = {
     nom: string;
 }
 
-export type AccessibiliteInstrument = {
+export type OptionInstrument = {
     value: string;
     label: string;
 };
 
 export async function fetchAccessibilitesInstrument() {
-    const { data } = await symfony.get<AccessibiliteInstrument[]>("/dictionnaire/accessibilites_instrument");
+    const { data } = await symfony.get<OptionInstrument[]>("/dictionnaire/accessibilites_instrument");
+    return data;
+}
+
+export async function fetchOperateursInstrument() {
+    const { data } = await symfony.get<OptionInstrument[]>("/dictionnaire/operateurs_instrument");
     return data;
 }
 

@@ -33,6 +33,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ExcelService
 {
+    private const EXPORT_OPTIONS_INSTRUMENT = [
+        'accessibilite' => ['references' => 'accessibilites_instrument', 'labels' => Instrument::ACCESSIBILITES],
+        'operateur' => ['references' => 'operateurs_instrument', 'labels' => Instrument::OPERATEURS],
+    ];
+
     private const EXPORT_REFERENCE_TYPES = [
         'ville_id' => 'ville',
         'laboratoire_operateur_id' => 'entite',
@@ -233,8 +238,9 @@ class ExcelService
     private function collectExportReferences(array $data, array &$references): void
     {
         foreach ($data as $key => $value) {
-            if ($key === 'accessibilite' && is_string($value) && $value !== '') {
-                $references['accessibilites_instrument'][$value] = Instrument::ACCESSIBILITES[$value] ?? $value;
+            if (isset(self::EXPORT_OPTIONS_INSTRUMENT[$key]) && is_string($value) && $value !== '') {
+                $option = self::EXPORT_OPTIONS_INSTRUMENT[$key];
+                $references[$option['references']][$value] = $option['labels'][$value] ?? $value;
             }
             if (isset(self::EXPORT_REFERENCE_TYPES[$key])) {
                 $type = self::EXPORT_REFERENCE_TYPES[$key];
@@ -267,15 +273,16 @@ class ExcelService
         }
     }
 
-    private function formatAccessibiliteInstrument(?string $code, ?array $references): string
+    private function formatOptionInstrument(?string $code, string $champ, ?array $references): string
     {
         if ($code === null || $code === '') {
             return '';
         }
 
+        $option = self::EXPORT_OPTIONS_INSTRUMENT[$champ];
         return $references === null
-            ? (Instrument::ACCESSIBILITES[$code] ?? $code)
-            : ($references['accessibilites_instrument'][$code] ?? $code);
+            ? ($option['labels'][$code] ?? $code)
+            : ($references[$option['references']][$code] ?? $code);
     }
 
     private function resolveReferenceLabel(string $type, int $id): string
@@ -565,6 +572,7 @@ class ExcelService
             "Amortissement_annee",
             "Acheteur",
             "Accessibilité",
+            "Opérateur",
         ];
 
         $sheet8Array = [];
@@ -608,6 +616,7 @@ class ExcelService
             "Cout_Achat_k€_Equipemenent_Prospective",
             "Acheteur",
             "Accessibilité",
+            "Opérateur",
         ];
 
         $sheet10Array = [];
@@ -959,7 +968,8 @@ class ExcelService
                         $instrument["valeur_remplacement"] ?? '',
                         $instrument["duree_utilisation"] ?? '',
                         $this->formatFinanceur($instrument["acheteur_id"] ?? null, $references),
-                        $this->formatAccessibiliteInstrument($instrument["accessibilite"] ?? null, $references),
+                        $this->formatOptionInstrument($instrument["accessibilite"] ?? null, 'accessibilite', $references),
+                        $this->formatOptionInstrument($instrument["operateur"] ?? null, 'operateur', $references),
                     ];
 
                     foreach ($instrument["source_financement"] ?? [] as $financement) {
@@ -1002,7 +1012,8 @@ class ExcelService
                         $instrument["annee_acquisition"] ?? '',
                         $instrument["cout"] ?? '',
                         $this->formatFinanceur($instrument["acheteur_id"] ?? null, $references),
-                        $this->formatAccessibiliteInstrument($instrument["accessibilite"] ?? null, $references),
+                        $this->formatOptionInstrument($instrument["accessibilite"] ?? null, 'accessibilite', $references),
+                        $this->formatOptionInstrument($instrument["operateur"] ?? null, 'operateur', $references),
                     ];
 
                     foreach ($instrument["source_financement"] ?? [] as $financement) {
