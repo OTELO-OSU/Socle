@@ -11,6 +11,7 @@ use App\Entity\EmploiType;
 use App\Entity\Entite;
 use App\Entity\Grade;
 use App\Entity\Harvester;
+use App\Entity\Instrument;
 use App\Entity\ModaliteRecrutement;
 use App\Entity\Plateforme;
 use App\Entity\SectionCnrs;
@@ -232,6 +233,9 @@ class ExcelService
     private function collectExportReferences(array $data, array &$references): void
     {
         foreach ($data as $key => $value) {
+            if ($key === 'accessibilite' && is_string($value) && $value !== '') {
+                $references['accessibilites_instrument'][$value] = Instrument::ACCESSIBILITES[$value] ?? $value;
+            }
             if (isset(self::EXPORT_REFERENCE_TYPES[$key])) {
                 $type = self::EXPORT_REFERENCE_TYPES[$key];
                 $ids = is_array($value) ? $value : [$value];
@@ -261,6 +265,17 @@ class ExcelService
                 $this->collectExportReferences($value, $references);
             }
         }
+    }
+
+    private function formatAccessibiliteInstrument(?string $code, ?array $references): string
+    {
+        if ($code === null || $code === '') {
+            return '';
+        }
+
+        return $references === null
+            ? (Instrument::ACCESSIBILITES[$code] ?? $code)
+            : ($references['accessibilites_instrument'][$code] ?? $code);
     }
 
     private function resolveReferenceLabel(string $type, int $id): string
@@ -549,6 +564,7 @@ class ExcelService
             "Valeur_Actuelle_k€_Equipement",
             "Amortissement_annee",
             "Acheteur",
+            "Accessibilité",
         ];
 
         $sheet8Array = [];
@@ -591,6 +607,7 @@ class ExcelService
             "Annee_achat_Equipement_Prospective",
             "Cout_Achat_k€_Equipemenent_Prospective",
             "Acheteur",
+            "Accessibilité",
         ];
 
         $sheet10Array = [];
@@ -942,6 +959,7 @@ class ExcelService
                         $instrument["valeur_remplacement"] ?? '',
                         $instrument["duree_utilisation"] ?? '',
                         $this->formatFinanceur($instrument["acheteur_id"] ?? null, $references),
+                        $this->formatAccessibiliteInstrument($instrument["accessibilite"] ?? null, $references),
                     ];
 
                     foreach ($instrument["source_financement"] ?? [] as $financement) {
@@ -984,6 +1002,7 @@ class ExcelService
                         $instrument["annee_acquisition"] ?? '',
                         $instrument["cout"] ?? '',
                         $this->formatFinanceur($instrument["acheteur_id"] ?? null, $references),
+                        $this->formatAccessibiliteInstrument($instrument["accessibilite"] ?? null, $references),
                     ];
 
                     foreach ($instrument["source_financement"] ?? [] as $financement) {

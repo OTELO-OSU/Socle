@@ -55,8 +55,8 @@ class ExcelUniteDistanteTest extends TestCase
     public function testExportAcheteursLocauxEtDistantsPourLesDeuxTemporalites(): void
     {
         $instruments = [
-            ['id' => 1, 'futur' => false, 'nom' => 'Actuel', 'acheteur_id' => 7, 'mutualise_site' => false, 'mutualise_umr_osu' => false, 'mutualise_autre_instrument' => false],
-            ['id' => 2, 'futur' => true, 'nom' => 'Futur', 'acheteur_id' => 7],
+            ['id' => 1, 'futur' => false, 'nom' => 'Actuel', 'acheteur_id' => 7, 'accessibilite' => 'libre_service', 'mutualise_site' => false, 'mutualise_umr_osu' => false, 'mutualise_autre_instrument' => false],
+            ['id' => 2, 'futur' => true, 'nom' => 'Futur', 'acheteur_id' => 7, 'accessibilite' => 'libre_service'],
             ['id' => 3, 'futur' => false, 'nom' => 'Sans acheteur', 'acheteur_id' => null, 'mutualise_site' => false, 'mutualise_umr_osu' => false, 'mutualise_autre_instrument' => false],
             ['id' => 4, 'futur' => true, 'nom' => 'Ancien'],
         ];
@@ -81,10 +81,12 @@ class ExcelUniteDistanteTest extends TestCase
         );
         $donneesLocales = $service->preparePlatformePourExport(new Plateforme());
         self::assertSame('EL - Employeur local', $donneesLocales['references']['entite'][7]);
+        self::assertSame('Libre service', $donneesLocales['references']['accessibilites_instrument']['libre_service']);
 
         $distante = self::donneesPlateforme(2, 'distante');
         $distante['platform']['dernier_historique']['instruments'] = $instruments;
         $distante['references']['entite'][7] = 'Employeur distant';
+        $distante['references']['accessibilites_instrument']['libre_service'] = 'Libellé distant';
 
         $fichier = tempnam(sys_get_temp_dir(), 'excel-acheteur-');
         self::assertNotFalse($fichier);
@@ -98,6 +100,14 @@ class ExcelUniteDistanteTest extends TestCase
                 self::assertSame('EL - Employeur local', $feuille->getCell($colonne . '2')->getValue());
                 self::assertNull($feuille->getCell($colonne . '3')->getValue());
                 self::assertSame('Employeur distant', $feuille->getCell($colonne . '4')->getValue());
+                self::assertNull($feuille->getCell($colonne . '5')->getValue());
+            }
+            foreach (['Equipements' => 'L', 'Prospectives_Equipements' => 'J'] as $nomFeuille => $colonne) {
+                $feuille = $classeur->getSheetByName($nomFeuille);
+                self::assertSame('Accessibilité', $feuille->getCell($colonne . '1')->getValue());
+                self::assertSame('Libre service', $feuille->getCell($colonne . '2')->getValue());
+                self::assertNull($feuille->getCell($colonne . '3')->getValue());
+                self::assertSame('Libellé distant', $feuille->getCell($colonne . '4')->getValue());
                 self::assertNull($feuille->getCell($colonne . '5')->getValue());
             }
             $classeur->disconnectWorksheets();

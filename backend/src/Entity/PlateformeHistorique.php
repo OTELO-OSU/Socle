@@ -1386,6 +1386,7 @@ class PlateformeHistorique
             'contrats_maintenance' => [],
             'methodes_tarif' => [],
             'instruments' => [],
+            'accessibilites_instrument' => Instrument::ACCESSIBILITES,
             'corps' => [],
             'types_contrat' => [],
             'employeurs' => [],

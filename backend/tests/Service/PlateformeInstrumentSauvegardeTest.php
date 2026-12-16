@@ -24,6 +24,71 @@ use Symfony\Component\Validator\Validation;
 
 class PlateformeInstrumentSauvegardeTest extends TestCase
 {
+    public function testValidationAccessibiliteFacultative(): void
+    {
+        $validator = Validation::createValidatorBuilder()
+            ->enableAttributeMapping()
+            ->setConstraintValidatorFactory(new ConstraintValidatorFactory([
+                EntityExistsValidator::class => new EntityExistsValidator($this->createStub(EntityManagerInterface::class)),
+            ]))
+            ->getValidator();
+        $base = ['futur' => false, 'nom' => 'A', 'nombre' => 1, 'source_financement' => []];
+        $dto = new PlateformeHistoriqueDTO();
+        $dto->instruments = [
+            $base,
+            $base + ['accessibilite' => null],
+            $base + ['accessibilite' => 'libre_service'],
+            $base + ['accessibilite' => 'utilisateur_encadre'],
+            $base + ['accessibilite' => 'utilisateur_export'],
+            $base + ['accessibilite' => 'personnel_dedie'],
+            $base + ['accessibilite' => 'Autre'],
+            $base + ['accessibilite' => ''],
+            $base + ['accessibilite' => ['Libre service']],
+        ];
+
+        foreach (['brouillon', 'validation'] as $groupe) {
+            $paths = [];
+            foreach ($validator->validate($dto, null, ['Default', $groupe]) as $error) {
+                if (str_ends_with($error->getPropertyPath(), '[accessibilite]')) {
+                    $paths[] = $error->getPropertyPath();
+                }
+            }
+            self::assertSame(['instruments[6][accessibilite]', 'instruments[7][accessibilite]', 'instruments[8][accessibilite]'], $paths);
+        }
+    }
+
+    public function testAccessibiliteEnregistreeEffaceeEtDupliqueePourLesDeuxTemporalites(): void
+    {
+        $service = (new \ReflectionClass(PlateformeService::class))->newInstanceWithoutConstructor();
+        $metadata = new ClassMetadataFactory(new AttributeLoader());
+        $serializer = new Serializer([new ObjectNormalizer($metadata, new MetadataAwareNameConverter($metadata))]);
+
+        foreach ([false, true] as $futur) {
+            $instrument = new Instrument();
+            $payload = [
+                'nom' => 'Test', 'marque' => null, 'modele' => null, 'nombre' => 1,
+                'cout' => null, 'valeur_remplacement' => null, 'duree_utilisation' => null,
+                'operation_id' => null, 'accessibilite' => 'utilisateur_encadre',
+            ];
+            $method = new \ReflectionMethod(PlateformeService::class, $futur ? 'appliquerChampsInstrumentFutur' : 'appliquerChampsInstrumentActuel');
+            $method->invoke($service, $instrument, $payload);
+            self::assertSame('utilisateur_encadre', $instrument->getAccessibilite());
+            $data = $serializer->normalize($instrument, null, ['groups' => ['plateforme:detail']]);
+            self::assertSame('utilisateur_encadre', $data['accessibilite']);
+            $copie = (new \ReflectionMethod(PlateformeService::class, 'dupliquerInstrument'))
+                ->invoke($service, $instrument, new PlateformeHistorique());
+            self::assertSame('utilisateur_encadre', $copie->getAccessibilite());
+            self::assertSame('Utilisateur encadrée', (new PlateformeHistorique())->getDictionnaire()['accessibilites_instrument'][$copie->getAccessibilite()]);
+
+            unset($payload['accessibilite']);
+            $method->invoke($service, $instrument, $payload);
+            self::assertSame('utilisateur_encadre', $instrument->getAccessibilite());
+            $payload['accessibilite'] = null;
+            $method->invoke($service, $instrument, $payload);
+            self::assertNull($instrument->getAccessibilite());
+        }
+    }
+
     public function testValidationAcheteurFacultatifEtEmployeur(): void
     {
         $employeur = (new Entite())->setEmployeur(true);

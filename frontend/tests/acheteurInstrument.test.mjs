@@ -6,7 +6,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import { createServer } from "vite";
 
 test("les cartes affichent le libellé de l'acheteur local ou distant", async () => {
-    const server = await createServer({ server: { middlewareMode: true }, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] } });
+    const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] } });
     try {
         const { EquipementActuels } = await server.ssrLoadModule("/src/components/formulairePlateforme/equipements/EquipementsActuels.tsx");
         const { EquipementFuturs } = await server.ssrLoadModule("/src/components/formulairePlateforme/equipements/EquipementsFuturs.tsx");
@@ -15,6 +15,8 @@ test("les cartes affichent le libellé de l'acheteur local ou distant", async ()
             employeur: [{ id: 1, nom: "Employeur local", acronyme: "EL" }],
             sourcesFinancement: [],
             operations: [],
+            accessibilitesInstrument: [],
+            accessibilitesInstrumentStatut: "pret",
         };
 
         function Cartes({ dictionnaire, acheteurId }) {
