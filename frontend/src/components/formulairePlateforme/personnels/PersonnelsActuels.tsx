@@ -15,6 +15,7 @@ import { Delete, Edit } from "@mui/icons-material";
 import type { PlateformeDictionnaire } from "../../../services/plateformeService";
 import type { AxiosError } from "axios";
 import type { ApiError } from "../../../utils/axios";
+import { datesContratPourEnregistrement, getErreurDatesContrat } from "../../../services/agentFormLogicService";
 
 type PersonnelActuelFormValue = {
     utilisateur_id: number;
@@ -117,6 +118,8 @@ function DialogAjoutPersonnel({ onAdd }: DialogAjoutPersonnelProps) {
                 corps_id: agent.corps_id ?? null,
                 grade_id: agent.grade_id ?? null,
                 type_contrat_id: agent.type_contrat_id ?? null,
+                date_debut_contrat: agent.date_debut_contrat ?? null,
+                date_fin_contrat: agent.date_fin_contrat ?? null,
                 unite_id: agent.unite_id ?? null,
                 doctorant: agent.doctorant ?? null,
                 universite_rattachement_id: agent.universite_rattachement_id ?? null,
@@ -470,6 +473,7 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, onRe
                 corps_id: editableAgent.corps_id ?? null,
                 grade_id: editableAgent.grade_id ?? null,
                 type_contrat_id: editableAgent.type_contrat_id ?? null,
+                ...datesContratPourEnregistrement(editableAgent, dictionnaireContext.typeContrat),
                 unite_id: editableAgent.unite_id ?? null,
                 doctorant: editableAgent.doctorant ?? false,
                 universite_rattachement_id: editableAgent.universite_rattachement_id ?? null,
@@ -566,6 +570,7 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, onRe
                                     value={editableAgent}
                                     onChange={(next) => setEditableAgent(next)}
                                     disabled={isSavingAgent}
+                                    afficherDatesContrat
                                 />
                             </Stack>
                         )}
@@ -574,7 +579,7 @@ function PersonnelCard({ personnel, onDelete, onQuotaUpdate, onAgentUpdate, onRe
                         <Button color="inherit" onClick={handleCloseAgentDialog} disabled={isSavingAgent}>
                             Annuler
                         </Button>
-                        <Button variant="contained" onClick={handleSaveAgent} disabled={isSavingAgent || !editableAgent}>
+                        <Button variant="contained" onClick={handleSaveAgent} disabled={isSavingAgent || !editableAgent || !!getErreurDatesContrat(editableAgent, dictionnaireContext.typeContrat)}>
                             Enregistrer
                         </Button>
                     </DialogActions>

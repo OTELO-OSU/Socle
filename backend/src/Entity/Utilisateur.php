@@ -6,11 +6,14 @@ use App\Repository\UtilisateurRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Doctrine\DBAL\Types\Types;
+use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Serializer\Attribute\Ignore;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Serializer\Attribute\Groups;
 use Symfony\Component\Serializer\Attribute\SerializedName;
+use Symfony\Component\Serializer\Normalizer\DateTimeNormalizer;
 
 #[ORM\Entity(repositoryClass: UtilisateurRepository::class)]
 class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
@@ -125,6 +128,18 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\ManyToOne(inversedBy: 'utilisateurs')]
     #[SerializedName("type_contrat")]
     private ?TypeContrat $typeContrat = null;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    #[Groups(['utilisateur:list', 'plateforme:detail'])]
+    #[SerializedName('date_debut_contrat')]
+    #[Context([DateTimeNormalizer::FORMAT_KEY => 'Y-m-d'])]
+    private ?\DateTimeImmutable $dateDebutContrat = null;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    #[Groups(['utilisateur:list', 'plateforme:detail'])]
+    #[SerializedName('date_fin_contrat')]
+    #[Context([DateTimeNormalizer::FORMAT_KEY => 'Y-m-d'])]
+    private ?\DateTimeImmutable $dateFinContrat = null;
 
     #[Groups(['utilisateur:list', "plateforme:detail"])]
     #[ORM\Column(nullable: true)]
@@ -602,6 +617,28 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
     {
         $this->typeContrat = $typeContrat;
 
+        return $this;
+    }
+
+    public function getDateDebutContrat(): ?\DateTimeImmutable
+    {
+        return $this->dateDebutContrat;
+    }
+
+    public function setDateDebutContrat(?\DateTimeImmutable $dateDebutContrat): static
+    {
+        $this->dateDebutContrat = $dateDebutContrat;
+        return $this;
+    }
+
+    public function getDateFinContrat(): ?\DateTimeImmutable
+    {
+        return $this->dateFinContrat;
+    }
+
+    public function setDateFinContrat(?\DateTimeImmutable $dateFinContrat): static
+    {
+        $this->dateFinContrat = $dateFinContrat;
         return $this;
     }
 

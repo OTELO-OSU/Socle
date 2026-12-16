@@ -1,6 +1,41 @@
 import type { Agent } from "./agentService";
 import type { Bap, Corps, Employeur, TypeContrat } from "./dictionnaireService";
 
+export function estContratSansFin(typeContratId: number | null, typeContrats: TypeContrat[]): boolean {
+    const nom = typeContrats.find((typeContrat) => typeContrat.id === typeContratId)?.nom;
+    return nom === "CDI" || nom === "Statutaire";
+}
+
+export function modifierDebutContrat(agent: Agent, debut: string | null, sansFin: boolean): Agent {
+    return {
+        ...agent,
+        date_debut_contrat: debut,
+        date_fin_contrat: sansFin ? debut : agent.date_fin_contrat,
+    };
+}
+
+export function datesContratPourEnregistrement(agent: Agent, typeContrats: TypeContrat[]) {
+    return {
+        date_debut_contrat: agent.date_debut_contrat ?? null,
+        date_fin_contrat: estContratSansFin(agent.type_contrat_id ?? null, typeContrats)
+            ? agent.date_debut_contrat ?? null
+            : agent.date_fin_contrat ?? null,
+    };
+}
+
+export function getErreurDatesContrat(agent: Agent, typeContrats: TypeContrat[]): string | null {
+    if (estContratSansFin(agent.type_contrat_id ?? null, typeContrats)) {
+        return null;
+    }
+    if (agent.date_debut_contrat && agent.date_fin_contrat && agent.date_fin_contrat < agent.date_debut_contrat) {
+        return "La date de fin du contrat ne peut pas précéder la date de début.";
+    }
+    if (isCDD(agent.type_contrat_id ?? null, typeContrats) && agent.date_debut_contrat && agent.date_debut_contrat === agent.date_fin_contrat) {
+        return "La date de fin d’un CDD doit être différente de sa date de début.";
+    }
+    return null;
+}
+
 export function isCDD(typeContratId: number | null, typeContrats: TypeContrat[]): boolean {
     if (!typeContratId) {
         return false;
@@ -78,10 +113,19 @@ export function getEmploiTypesOptions(bapsIds: number[], baps: Bap[], corps: Cor
     return Array.from(unique.values());
 }
 
-export function resetOnTypeContratChange(state: Agent, nextTypeContratId: number | null): Agent {
+export function resetOnTypeContratChange(state: Agent, nextTypeContratId: number | null, typeContrats: TypeContrat[], modifierDates: boolean): Agent {
+    let finContrat = state.date_fin_contrat;
+    if (modifierDates) {
+        if (estContratSansFin(nextTypeContratId, typeContrats)) {
+            finContrat = state.date_debut_contrat ?? null;
+        } else if (estContratSansFin(state.type_contrat_id ?? null, typeContrats)) {
+            finContrat = null;
+        }
+    }
     return {
         ...state,
         type_contrat_id: nextTypeContratId,
+        date_fin_contrat: finContrat,
         doctorant: null,
         universite_rattachement_id: null,
         corps_id: null,

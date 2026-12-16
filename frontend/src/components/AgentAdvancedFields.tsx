@@ -1,12 +1,15 @@
-import { Autocomplete, FormControl, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, TextField } from "@mui/material";
+import { Autocomplete, FormControl, FormControlLabel, FormHelperText, MenuItem, Radio, RadioGroup, Stack, TextField } from "@mui/material";
 import { useContext, useMemo } from "react";
 import { DictionnaireContext } from "../context/dictionnaireContext";
 import {
     getCompatibilites,
+    getErreurDatesContrat,
     getEmploiTypesOptions,
     getGradeOptions,
+    estContratSansFin,
     isCDD,
     isEpicEmployeur,
+    modifierDebutContrat,
     resetOnCorpsChange,
     resetOnDoctorantChange,
     resetOnEmployeurChange,
@@ -28,6 +31,7 @@ type AgentAdvancedFieldsProps = {
     onChange: (next: Agent) => void;
     disabled?: boolean;
     emailReadOnly?: boolean;
+    afficherDatesContrat?: boolean;
 };
 
 function toNumberList(value: string | number | Array<string | number>) {
@@ -42,12 +46,13 @@ function toNumberList(value: string | number | Array<string | number>) {
     return [Number(value)];
 }
 
-export function AgentAdvancedFields({ value, onChange, disabled = false, emailReadOnly = false }: AgentAdvancedFieldsProps) {
+export function AgentAdvancedFields({ value, onChange, disabled = false, emailReadOnly = false, afficherDatesContrat = false }: AgentAdvancedFieldsProps) {
 
     const dictionnaire = useContext(DictionnaireContext);
 
     const estCDD = isCDD(value.type_contrat_id ?? null, dictionnaire.typeContrat);
     const epic = isEpicEmployeur(value.employeur_id ?? null, dictionnaire.employeur);
+    const sansFin = estContratSansFin(value.type_contrat_id ?? null, dictionnaire.typeContrat);
 
     const availableGrades = useMemo(
         () => getGradeOptions(value.corps_id ?? null, dictionnaire.corps),
@@ -147,7 +152,7 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
                 value={value.type_contrat_id ?? ""}
                 onChange={(event) => {
                     const nextTypeContratId = event.target.value === "" ? null : Number(event.target.value);
-                    onChange(resetOnTypeContratChange(value, nextTypeContratId));
+                    onChange(resetOnTypeContratChange(value, nextTypeContratId, dictionnaire.typeContrat, afficherDatesContrat));
                 }}
                 disabled={disabled}
                 fullWidth
@@ -158,6 +163,36 @@ export function AgentAdvancedFields({ value, onChange, disabled = false, emailRe
                     </MenuItem>
                 ))}
             </TextField>
+
+            {afficherDatesContrat && (
+                <Stack spacing={1}>
+                    <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                        <TextField
+                            label="Date de début du contrat"
+                            type="date"
+                            value={value.date_debut_contrat ?? ""}
+                            onChange={(event) => onChange(modifierDebutContrat(value, event.target.value || null, sansFin))}
+                            disabled={disabled}
+                            fullWidth
+                            slotProps={{ inputLabel: { shrink: true } }}
+                        />
+                        {!sansFin && (
+                            <TextField
+                                label="Date de fin du contrat"
+                                type="date"
+                                value={value.date_fin_contrat ?? ""}
+                                onChange={(event) => onChange({ ...value, date_fin_contrat: event.target.value || null })}
+                                disabled={disabled}
+                                fullWidth
+                                error={!!getErreurDatesContrat(value, dictionnaire.typeContrat)}
+                                helperText={getErreurDatesContrat(value, dictionnaire.typeContrat)}
+                                slotProps={{ inputLabel: { shrink: true } }}
+                            />
+                        )}
+                    </Stack>
+                    {sansFin && <FormHelperText>Contrat sans date de fin.</FormHelperText>}
+                </Stack>
+            )}
 
             {value.type_contrat_id && estCDD && (
                 <FormControl disabled={disabled}>

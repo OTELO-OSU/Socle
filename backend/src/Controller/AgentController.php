@@ -199,7 +199,8 @@ final class AgentController extends AbstractController
             $emploiTypesIds,
             $cnu,
             $section,
-            $isAdmin
+            $isAdmin,
+            array_intersect_key($data, array_flip(['date_debut_contrat', 'date_fin_contrat']))
         );
 
         return $this->json(['message' => $this->translator->trans('admin.succes.utilisateur_modifie'), 'utilisateur' => $utilisateur], 200, [], ['groups' => 'utilisateur:list']);

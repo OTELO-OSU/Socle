@@ -19,6 +19,8 @@ export type Agent = {
     corps_id?: number | null;
     grade_id?: number | null;
     type_contrat_id?: number | null;
+    date_debut_contrat?: string | null;
+    date_fin_contrat?: string | null;
     unite_id?: number | null;
     doctorant?: boolean | null;
     universite_rattachement_id?: number | null;
@@ -44,6 +46,8 @@ export type PayloadSoumettreAgentAuDu = {
     corps_id: number | null;
     grade_id: number | null;
     type_contrat_id: number | null;
+    date_debut_contrat?: string | null;
+    date_fin_contrat?: string | null;
     unite_id: number | null;
     doctorant: boolean | null;
     universite_rattachement_id: number | null;
