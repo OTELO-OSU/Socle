@@ -16,7 +16,7 @@ class Instrument
     public const ACCESSIBILITES = [
         'libre_service' => 'Libre service',
         'utilisateur_encadre' => 'Utilisateur encadrée',
-        'utilisateur_export' => 'Utilisateur export',
+        'utilisateur_expert' => 'Utilisateur expert',
         'personnel_dedie' => 'Personnel dédié',
     ];
 
