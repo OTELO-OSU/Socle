@@ -104,7 +104,7 @@ class PlateformeInstrumentSauvegardeTest extends TestCase
             $base + ['accessibilite' => null],
             $base + ['accessibilite' => 'libre_service'],
             $base + ['accessibilite' => 'utilisateur_encadre'],
-            $base + ['accessibilite' => 'utilisateur_export'],
+            $base + ['accessibilite' => 'utilisateur_expert'],
             $base + ['accessibilite' => 'personnel_dedie'],
             $base + ['accessibilite' => 'Autre'],
             $base + ['accessibilite' => ''],

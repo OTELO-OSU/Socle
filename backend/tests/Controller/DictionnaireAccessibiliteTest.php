@@ -29,7 +29,7 @@ class DictionnaireAccessibiliteTest extends WebTestCase
         self::assertSame([
             ['value' => 'libre_service', 'label' => 'Libre service'],
             ['value' => 'utilisateur_encadre', 'label' => 'Utilisateur encadrée'],
-            ['value' => 'utilisateur_export', 'label' => 'Utilisateur export'],
+            ['value' => 'utilisateur_expert', 'label' => 'Utilisateur expert'],
             ['value' => 'personnel_dedie', 'label' => 'Personnel dédié'],
         ], json_decode($client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR));
     }
