@@ -13,6 +13,30 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 #[ORM\Entity(repositoryClass: InstrumentRepository::class)]
 class Instrument
 {
+    public const ACCESSIBILITES = [
+        'libre_service' => 'Libre service',
+        'utilisateur_encadre' => 'Utilisateur encadrée',
+        'utilisateur_expert' => 'Utilisateur expert',
+        'personnel_dedie' => 'Personnel dédié',
+    ];
+
+    public const OPERATEURS = [
+        'tous' => 'Tous',
+        'collaborateur_academique' => 'Collaborateur académique',
+        'interne_osu' => 'Interne OSU',
+        'interne_umr' => 'Interne UMR',
+    ];
+
+    public static function getCodesAccessibilite(): array
+    {
+        return array_keys(self::ACCESSIBILITES);
+    }
+
+    public static function getCodesOperateur(): array
+    {
+        return array_keys(self::OPERATEURS);
+    }
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[Groups(["plateforme:detail", "instrument:mutualisation"])]
@@ -56,6 +80,17 @@ class Instrument
 
     #[ORM\ManyToOne(inversedBy: 'instruments')]
     private ?Operation $operation = null;
+
+    #[ORM\ManyToOne]
+    private ?Entite $acheteur = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Groups(["plateforme:detail"])]
+    private ?string $accessibilite = null;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Groups(["plateforme:detail"])]
+    private ?string $operateur = null;
 
     #[ORM\Column(nullable: true)]
     #[SerializedName("annee_achat_envisagee")]
@@ -239,6 +274,49 @@ class Instrument
     public function setOperation(?Operation $operation): static
     {
         $this->operation = $operation;
+
+        return $this;
+    }
+
+    #[Groups(["plateforme:detail"])]
+    #[SerializedName('acheteur_id')]
+    public function getAcheteurId(): ?int
+    {
+        return $this->acheteur?->getId();
+    }
+
+    public function getAcheteur(): ?Entite
+    {
+        return $this->acheteur;
+    }
+
+    public function setAcheteur(?Entite $acheteur): static
+    {
+        $this->acheteur = $acheteur;
+
+        return $this;
+    }
+
+    public function getAccessibilite(): ?string
+    {
+        return $this->accessibilite;
+    }
+
+    public function setAccessibilite(?string $accessibilite): static
+    {
+        $this->accessibilite = $accessibilite;
+
+        return $this;
+    }
+
+    public function getOperateur(): ?string
+    {
+        return $this->operateur;
+    }
+
+    public function setOperateur(?string $operateur): static
+    {
+        $this->operateur = $operateur;
 
         return $this;
     }

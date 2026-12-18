@@ -295,7 +295,7 @@ class AgentService
         return $user;
     }
 
-    function modificationUtilisateur(int $utilisateurId, string $nom, string $prenom, string $email, int $employeur, int $unite, ?int $corps, ?int $grade, int $typeContrat, bool $doctorant, ?int $universiteRattachement, ?array $baps_ids, ?array $emploi_types_ids, ?int $cnu, ?int $section, ?bool $isAdmin = null): Utilisateur
+    function modificationUtilisateur(int $utilisateurId, string $nom, string $prenom, string $email, int $employeur, int $unite, ?int $corps, ?int $grade, int $typeContrat, bool $doctorant, ?int $universiteRattachement, ?array $baps_ids, ?array $emploi_types_ids, ?int $cnu, ?int $section, ?bool $isAdmin = null, array $datesContrat = []): Utilisateur
     {
         /** @var Utilisateur $user */
         $user = $this->em->getRepository(Utilisateur::class)->find($utilisateurId);
@@ -305,6 +305,16 @@ class AgentService
 
         if (!$this->security->isGranted(UtilisateurVoter::MODIFIER, $user)) {
             throw new AccessDeniedHttpException($this->translator->trans('admin.exception.modifier_utilisateur'));
+        }
+
+        $debutContrat = array_key_exists('date_debut_contrat', $datesContrat)
+            ? $this->convertirDateContrat($datesContrat['date_debut_contrat'])
+            : $user->getDateDebutContrat();
+        $finContrat = array_key_exists('date_fin_contrat', $datesContrat)
+            ? $this->convertirDateContrat($datesContrat['date_fin_contrat'])
+            : $user->getDateFinContrat();
+        if ($debutContrat !== null && $finContrat !== null && $finContrat < $debutContrat) {
+            throw new BadRequestHttpException('La date de fin du contrat ne peut pas précéder la date de début.');
         }
 
         // On vérifie l'unité
@@ -400,6 +410,8 @@ class AgentService
         $user->setCorps($corpsEntity);
         $user->setGrade($gradeEntity);
         $user->setTypeContrat($typeContratEntity);
+        $user->setDateDebutContrat($debutContrat);
+        $user->setDateFinContrat($finContrat);
         $user->setDoctorant($doctorant);
         $user->setUniversiteRattachement($univRattachementEntity);
         $user->getBaps()->clear();
@@ -430,6 +442,22 @@ class AgentService
         $this->em->flush();
 
         return $user;
+    }
+
+    private function convertirDateContrat(mixed $valeur): ?\DateTimeImmutable
+    {
+        if ($valeur === null) {
+            return null;
+        }
+
+        if (!is_string($valeur) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $valeur) || str_starts_with($valeur, '0000-')) {
+            throw new BadRequestHttpException('Les dates de contrat doivent être au format AAAA-MM-JJ.');
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeur);
+        if ($date === false || $date->format('Y-m-d') !== $valeur) {
+            throw new BadRequestHttpException('La date de contrat est invalide.');
+        }
+        return $date;
     }
 
     function getUtilisateurEnAttenteDeValidationDuDu(): array

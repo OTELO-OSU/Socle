@@ -4,11 +4,14 @@ import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AgentAdvancedFields } from "../components/AgentAdvancedFields";
 import { AuthContext } from "../context/authContext";
+import { DictionnaireContext } from "../context/dictionnaireContext";
 import { SnackbarContext } from "../context/snackbarContext";
 import { getAgentByPage, modifierAgent, type Agent, type PayloadSoumettreAgentAuDu } from "../services/agentService";
+import { datesContratPourEnregistrement, getErreurDatesContrat } from "../services/agentFormLogicService";
+import type { TypeContrat } from "../services/dictionnaireService";
 import { refreshAccessToken, type ApiError } from "../utils/axios";
 
-function buildPayload(agent: Agent): PayloadSoumettreAgentAuDu {
+function buildPayload(agent: Agent, typeContrats: TypeContrat[]): PayloadSoumettreAgentAuDu {
     return {
         nom: agent.nom,
         prenom: agent.prenom,
@@ -17,6 +20,7 @@ function buildPayload(agent: Agent): PayloadSoumettreAgentAuDu {
         corps_id: agent.corps_id ?? null,
         grade_id: agent.grade_id ?? null,
         type_contrat_id: agent.type_contrat_id ?? null,
+        ...datesContratPourEnregistrement(agent, typeContrats),
         unite_id: agent.unite_id ?? null,
         doctorant: agent.doctorant ?? false,
         universite_rattachement_id: agent.universite_rattachement_id ?? null,
@@ -29,6 +33,7 @@ function buildPayload(agent: Agent): PayloadSoumettreAgentAuDu {
 
 export default function MonCompte() {
     const authContext = useContext(AuthContext);
+    const dictionnaire = useContext(DictionnaireContext);
     const snackbar = useContext(SnackbarContext);
     const navigate = useNavigate();
 
@@ -43,8 +48,8 @@ export default function MonCompte() {
             return false;
         }
 
-        return JSON.stringify(buildPayload(agent)) !== JSON.stringify(buildPayload(editableAgent));
-    }, [agent, editableAgent]);
+        return JSON.stringify(buildPayload(agent, dictionnaire.typeContrat)) !== JSON.stringify(buildPayload(editableAgent, dictionnaire.typeContrat));
+    }, [agent, editableAgent, dictionnaire.typeContrat]);
 
     const fetchMonCompte = useCallback(async () => {
         if (!authContext?.estConnecte || !authContext.email) {
@@ -88,7 +93,7 @@ export default function MonCompte() {
 
         setIsSaving(true);
         try {
-            const result = await modifierAgent(editableAgent.id, buildPayload(editableAgent));
+            const result = await modifierAgent(editableAgent.id, buildPayload(editableAgent, dictionnaire.typeContrat));
             setAgent(result.utilisateur);
             setEditableAgent(result.utilisateur);
             await refreshAccessToken();
@@ -162,13 +167,14 @@ export default function MonCompte() {
                                     onChange={setEditableAgent}
                                     disabled={isSaving}
                                     emailReadOnly
+                                    afficherDatesContrat
                                 />
 
                                 <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "flex-end" }}>
                                     <Button variant="text" color="inherit" onClick={handleReset} disabled={isSaving || !hasChanges}>
                                         Annuler les modifications
                                     </Button>
-                                    <Button variant="contained" onClick={() => void handleSave()} disabled={isSaving || !hasChanges}>
+                                    <Button variant="contained" onClick={() => void handleSave()} disabled={isSaving || !hasChanges || !!getErreurDatesContrat(editableAgent, dictionnaire.typeContrat)}>
                                         Enregistrer
                                     </Button>
                                 </Stack>

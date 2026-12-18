@@ -8,6 +8,10 @@ import { DictionnaireContext } from "../../../context/dictionnaireContext";
 import type { Instrument, PlateformeDictionnaire, SourceFinancement } from "../../../services/plateformeService";
 import NombreTextField from "../../NombreTextField";
 import { Add, Delete } from "@mui/icons-material";
+import AcheteurInstrument from "./AcheteurInstrument";
+import { formatEmployeurLabel } from "../../../services/formatLabelService";
+import AccessibiliteInstrument, { AccessibiliteInstrumentCard } from "./AccessibiliteInstrument";
+import OperateurInstrument, { OperateurInstrumentCard } from "./OperateurInstrument";
 
 function InstrumentActuelCard({
     instrument,
@@ -47,7 +51,7 @@ function InstrumentActuelCard({
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2 }}>
                 <Box sx={{ flex: 1 }}>
                     <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, display: "flex", alignItems: "center", gap: 1 }}>
-                        {instrument.nom || "Equipement sans nom"}
+                        {instrument.nom || "Equipement sans nom"} <Chip label={`Nombre: ${displayValue(instrument.nombre)}`} size="small" color="default" variant="outlined" sx={{ ml: 1 }} />
                     </Typography>
 
                     <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
@@ -75,6 +79,16 @@ function InstrumentActuelCard({
                             <Typography variant="body2" color="text.secondary">Valeur de remplacement</Typography>
                             <Typography variant="body1">{displayValue(instrument.valeur_remplacement, " k€")}</Typography>
                         </Grid>
+                        <Grid size={{ xs: 12, sm: 6 }}>
+                            <Typography variant="body2" color="text.secondary">Acheteur</Typography>
+                            <Typography variant="body1">{instrument.acheteur_id == null ? "Non renseigné" : formatEmployeurLabel(
+                                plateformeDictionnaire
+                                    ? plateformeDictionnaire.employeurs?.[String(instrument.acheteur_id)]
+                                    : dictionnaireContext.employeur.find((employeur) => employeur.id === instrument.acheteur_id)
+                            ) || "Acheteur inconnu"}</Typography>
+                        </Grid>
+                        <AccessibiliteInstrumentCard accessibilite={instrument.accessibilite} dictionnaireDistant={plateformeDictionnaire} />
+                        <OperateurInstrumentCard operateur={instrument.operateur} dictionnaireDistant={plateformeDictionnaire} />
                     </Grid>
 
                     <Divider sx={{ my: 1.5 }} />
@@ -207,6 +221,9 @@ function DialogInstrumentActuel({
                 cout: null,
                 valeur_remplacement: null,
                 duree_utilisation: null,
+                acheteur_id: null,
+                accessibilite: null,
+                operateur: null,
                 source_financement: [],
             });
             return;
@@ -221,6 +238,9 @@ function DialogInstrumentActuel({
             cout: instrumentToEdit.cout ?? null,
             valeur_remplacement: instrumentToEdit.valeur_remplacement ?? null,
             duree_utilisation: instrumentToEdit.duree_utilisation ?? null,
+            acheteur_id: instrumentToEdit.acheteur_id ?? null,
+            accessibilite: instrumentToEdit.accessibilite ?? null,
+            operateur: instrumentToEdit.operateur ?? null,
             source_financement: instrumentToEdit.source_financement.map((source) => ({
                 financeur_id: source.financeur_id ?? null,
                 taux: source.taux,
@@ -264,6 +284,9 @@ function DialogInstrumentActuel({
             cout: data.cout ?? null,
             valeur_remplacement: data.valeur_remplacement ?? null,
             duree_utilisation: data.duree_utilisation ?? null,
+            acheteur_id: data.acheteur_id ?? null,
+            accessibilite: data.accessibilite ?? null,
+            operateur: data.operateur ?? null,
             source_financement: (data.source_financement || []).map((source) => ({
                 financeur_id: source.financeur_id ?? null,
                 taux: Number(source.taux),
@@ -277,7 +300,7 @@ function DialogInstrumentActuel({
     };
 
     const handleNextStep = async () => {
-        const isStepOneValid = await trigger(["nom"]);
+        const isStepOneValid = await trigger(["nom", "nombre"]);
 
         if (isStepOneValid) {
             setStep(1);
@@ -317,14 +340,22 @@ function DialogInstrumentActuel({
                                 Général
                             </Typography>
                             <Grid container spacing={2} sx={{ mb: 2 }}>
-                                <Grid size={{ xs: 12 }}>
+                                <Grid size={{ xs: 12, sm: 9 }}>
                                     <RHFTextField rules={{ required: "Le champs nom est requis" }} name="nom" control={control} label="Nom de l'équipement" fullWidth />
+                                </Grid>
+                                <Grid size={{ xs: 12, sm: 3 }}>
+                                    <NombreTextField size="medium" name="nombre" control={control} label="Nombre" fullWidth
+                                        rules={{ required: "Le nombre est requis", validate: (value) => Number.isInteger(value) || "Le nombre doit être entier" }}
+                                        slotProps={{ htmlInput: { inputMode: "numeric", min: 0, step: 1 } }}
+                                    />
                                 </Grid>
                             </Grid>
                             <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
                                 <RHFTextField name="marque" control={control} label="Marque" fullWidth sx={{ mb: 2 }} />
                                 <RHFTextField name="modele" control={control} label="Modèle" fullWidth sx={{ mb: 2 }} />
                             </Stack>
+                            <AccessibiliteInstrument />
+                            <OperateurInstrument />
                             <NombreTextField size="medium" name="annee_acquisition" label="Année d'acquisition" type="number" fullWidth sx={{ mb: 2 }} />
                             <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
                                 <NombreTextField
@@ -354,6 +385,7 @@ function DialogInstrumentActuel({
                         </Box>
                     }
                     {step === 1 && <Box sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2, p: 2 }}>
+                        <AcheteurInstrument />
                         <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: "bold" }}>
                             Sources de financement
                         </Typography>

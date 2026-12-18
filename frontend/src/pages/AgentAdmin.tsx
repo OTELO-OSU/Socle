@@ -30,10 +30,13 @@ import { fetchAgentListeParPage, modifierAgent, type Agent } from "../services/a
 import type { ApiError } from "../utils/axios.ts";
 import { AdminPageShell, AdminSurface } from "../components/admin/AdminPageShell";
 import { AuthContext } from "../context/authContext";
+import { DictionnaireContext } from "../context/dictionnaireContext";
+import { datesContratPourEnregistrement, getErreurDatesContrat } from "../services/agentFormLogicService";
 
 export default function AgentAdmin() {
     const snackbar = useContext(SnackbarContext);
     const authContext = useContext(AuthContext);
+    const dictionnaire = useContext(DictionnaireContext);
 
     const [agents, setAgents] = useState<Agent[]>([]);
     const [recherche, setRecherche] = useState("");
@@ -107,6 +110,7 @@ export default function AgentAdmin() {
                 corps_id: editableAgent.corps_id ?? null,
                 grade_id: editableAgent.grade_id ?? null,
                 type_contrat_id: editableAgent.type_contrat_id ?? null,
+                ...datesContratPourEnregistrement(editableAgent, dictionnaire.typeContrat),
                 unite_id: editableAgent.unite_id ?? null,
                 doctorant: editableAgent.doctorant ?? false,
                 universite_rattachement_id: editableAgent.universite_rattachement_id ?? null,
@@ -224,6 +228,7 @@ export default function AgentAdmin() {
                                     );
                                 }}
                                 disabled={isSaving}
+                                afficherDatesContrat
                             />
                             {authContext?.estAdmin && (
                                 <FormControlLabel
@@ -244,7 +249,7 @@ export default function AgentAdmin() {
                     <Button color="inherit" onClick={handleCloseEditDialog} disabled={isSaving}>
                         Annuler
                     </Button>
-                    <Button variant="contained" onClick={handleSaveEditAgent} disabled={isSaving || !editableAgent}>
+                    <Button variant="contained" onClick={handleSaveEditAgent} disabled={isSaving || !editableAgent || !!getErreurDatesContrat(editableAgent, dictionnaire.typeContrat)}>
                         Enregistrer
                     </Button>
                 </DialogActions>

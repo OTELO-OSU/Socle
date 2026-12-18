@@ -3,6 +3,7 @@
 namespace App\DTO;
 
 use App\Validator\EntityExists;
+use App\Entity\Instrument;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Constraints\Expression;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -207,6 +208,21 @@ class PlateformeHistoriqueDTO
                 'duree_utilisation' =>
                 new Assert\Optional([
                     new Assert\Type('integer'),
+                ]),
+                'acheteur_id' =>
+                new Assert\Optional([
+                    new Assert\Sequentially([
+                        new Assert\Type('integer'),
+                        new EntityExists(entity: 'App\Entity\Entite', extraField: 'employeur'),
+                    ]),
+                ]),
+                'accessibilite' =>
+                new Assert\Optional([
+                    new Assert\Choice(callback: [Instrument::class, 'getCodesAccessibilite'], message: 'L’accessibilité de l’équipement est invalide.'),
+                ]),
+                'operateur' =>
+                new Assert\Optional([
+                    new Assert\Choice(callback: [Instrument::class, 'getCodesOperateur'], message: 'L’opérateur de l’équipement est invalide.'),
                 ]),
                 'source_financement' =>
                 new Assert\Required([

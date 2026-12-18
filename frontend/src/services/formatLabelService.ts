@@ -1,4 +1,4 @@
-import type { Bap, Cnu, Corps, Employeur, Grade, SectionCnrs, Universite, Ville } from "./dictionnaireService";
+import type { Bap, Cnu, Corps, Grade, SectionCnrs, Universite, Ville } from "./dictionnaireService";
 
 export const formatUniteLabel = (unite: { nom: string; acronyme?: string | null; codeUnite?: string | null }) => {
     let str = ""
@@ -22,7 +22,7 @@ export const formatUniversiteLabel = (universite: Universite | null | undefined)
     return str
 }
 
-export const formatEmployeurLabel = (employeur: Employeur | null | undefined) => {
+export const formatEmployeurLabel = (employeur: { nom: string | null; acronyme?: string | null } | null | undefined) => {
     let str = ""
     if (employeur?.acronyme) str += `${employeur.acronyme} - `
     str += employeur?.nom || ""
