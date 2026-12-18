@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\Instrument;
 use App\Service\DictionnaireService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,6 +26,28 @@ final class DictionnaireController extends AbstractController
         $employeurs = $this->ds->getEmployeur();
 
         return $this->json($employeurs, 200, [], ['groups' => 'employeur:list']);
+    }
+
+    #[Route('/dictionnaire/accessibilites_instrument', methods: ['GET'])]
+    public function getAccessibilitesInstrument(): Response
+    {
+        return $this->json($this->optionsInstrument(Instrument::ACCESSIBILITES));
+    }
+
+    #[Route('/dictionnaire/operateurs_instrument', methods: ['GET'])]
+    public function getOperateursInstrument(): Response
+    {
+        return $this->json($this->optionsInstrument(Instrument::OPERATEURS));
+    }
+
+    private function optionsInstrument(array $valeurs): array
+    {
+        $options = [];
+        foreach ($valeurs as $code => $libelle) {
+            $options[] = ['value' => $code, 'label' => $libelle];
+        }
+
+        return $options;
     }
 
     #[Route('/dictionnaire/treeview_financement', methods: ['GET'])]

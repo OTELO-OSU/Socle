@@ -3,6 +3,7 @@
 namespace App\Tests\Service;
 
 use App\Entity\Harvester;
+use App\Entity\Entite;
 use App\Entity\Plateforme;
 use App\Entity\PlateformeHistorique;
 use App\Security\Voter\PlateformeVoter;
@@ -49,6 +50,88 @@ class ExcelUniteDistanteTest extends TestCase
             ],
             'references' => [],
         ];
+    }
+
+    public function testExportAcheteursLocauxEtDistantsPourLesDeuxTemporalites(): void
+    {
+        $instruments = [
+            ['id' => 1, 'futur' => false, 'nom' => 'Actuel', 'nombre' => 3, 'acheteur_id' => 7, 'accessibilite' => 'libre_service', 'operateur' => 'interne_osu', 'mutualise_site' => false, 'mutualise_umr_osu' => false, 'mutualise_autre_instrument' => false],
+            ['id' => 2, 'futur' => true, 'nom' => 'Futur', 'nombre' => 7, 'acheteur_id' => 7, 'accessibilite' => 'libre_service', 'operateur' => 'interne_osu'],
+            ['id' => 3, 'futur' => false, 'nom' => 'Sans acheteur', 'nombre' => 0, 'acheteur_id' => null, 'mutualise_site' => false, 'mutualise_umr_osu' => false, 'mutualise_autre_instrument' => false],
+            ['id' => 4, 'futur' => true, 'nom' => 'Ancien'],
+        ];
+        $locale = self::donneesPlateforme(1, 'locale');
+        $locale['platform']['dernier_historique']['instruments'] = $instruments;
+        $serializer = $this->createStub(SerializerInterface::class);
+        $serializer->method('serialize')->willReturn(json_encode($locale['platform'], JSON_THROW_ON_ERROR));
+        $entite = (new Entite())->setNom('Employeur local')->setAcronyme('EL');
+        $repository = $this->createStub(EntityRepository::class);
+        $repository->method('find')->willReturn($entite);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repository);
+        $tags = $this->createStub(TagService::class);
+        $tags->method('getTags')->willReturn([]);
+        $service = new ExcelService(
+            $em,
+            $this->createStub(Security::class),
+            $serializer,
+            $this->createStub(TranslatorInterface::class),
+            $this->createStub(HarvesterService::class),
+            $tags,
+        );
+        $donneesLocales = $service->preparePlatformePourExport(new Plateforme());
+        self::assertSame('EL - Employeur local', $donneesLocales['references']['entite'][7]);
+        self::assertSame('Libre service', $donneesLocales['references']['accessibilites_instrument']['libre_service']);
+        self::assertSame('Interne OSU', $donneesLocales['references']['operateurs_instrument']['interne_osu']);
+
+        $distante = self::donneesPlateforme(2, 'distante');
+        $distante['platform']['dernier_historique']['instruments'] = $instruments;
+        $distante['references']['entite'][7] = 'Employeur distant';
+        $distante['references']['accessibilites_instrument']['libre_service'] = 'Libellé distant';
+        $distante['references']['operateurs_instrument']['interne_osu'] = 'Opérateur distant';
+
+        $fichier = tempnam(sys_get_temp_dir(), 'excel-acheteur-');
+        self::assertNotFalse($fichier);
+        try {
+            file_put_contents($fichier, $service->exportPlatformeArrayEnExcel([$donneesLocales, $distante]));
+            $classeur = (new Xlsx())->load($fichier);
+            foreach (['Equipements' => 'K', 'Prospectives_Equipements' => 'I'] as $nomFeuille => $colonne) {
+                $feuille = $classeur->getSheetByName($nomFeuille);
+                self::assertNotNull($feuille);
+                self::assertSame('Acheteur', $feuille->getCell($colonne . '1')->getValue());
+                self::assertSame('EL - Employeur local', $feuille->getCell($colonne . '2')->getValue());
+                self::assertNull($feuille->getCell($colonne . '3')->getValue());
+                self::assertSame('Employeur distant', $feuille->getCell($colonne . '4')->getValue());
+                self::assertNull($feuille->getCell($colonne . '5')->getValue());
+            }
+            foreach (['Equipements' => 'L', 'Prospectives_Equipements' => 'J'] as $nomFeuille => $colonne) {
+                $feuille = $classeur->getSheetByName($nomFeuille);
+                self::assertSame('Accessibilité', $feuille->getCell($colonne . '1')->getValue());
+                self::assertSame('Libre service', $feuille->getCell($colonne . '2')->getValue());
+                self::assertNull($feuille->getCell($colonne . '3')->getValue());
+                self::assertSame('Libellé distant', $feuille->getCell($colonne . '4')->getValue());
+                self::assertNull($feuille->getCell($colonne . '5')->getValue());
+            }
+            foreach (['Equipements' => 'M', 'Prospectives_Equipements' => 'K'] as $nomFeuille => $colonne) {
+                $feuille = $classeur->getSheetByName($nomFeuille);
+                self::assertSame('Opérateur', $feuille->getCell($colonne . '1')->getValue());
+                self::assertSame('Interne OSU', $feuille->getCell($colonne . '2')->getValue());
+                self::assertNull($feuille->getCell($colonne . '3')->getValue());
+                self::assertSame('Opérateur distant', $feuille->getCell($colonne . '4')->getValue());
+                self::assertNull($feuille->getCell($colonne . '5')->getValue());
+            }
+            foreach (['Equipements' => ['N', 3, 0], 'Prospectives_Equipements' => ['L', 7, null]] as $nomFeuille => [$colonne, $nombre, $autreNombre]) {
+                $feuille = $classeur->getSheetByName($nomFeuille);
+                self::assertSame('Nombre', $feuille->getCell($colonne . '1')->getValue());
+                self::assertSame($nombre, $feuille->getCell($colonne . '2')->getValue());
+                self::assertSame($autreNombre, $feuille->getCell($colonne . '3')->getValue());
+                self::assertSame($nombre, $feuille->getCell($colonne . '4')->getValue());
+                self::assertSame($autreNombre, $feuille->getCell($colonne . '5')->getValue());
+            }
+            $classeur->disconnectWorksheets();
+        } finally {
+            unlink($fichier);
+        }
     }
 
     public function testExportTrieLesPlateformesLocalesEtDistantesDansLesFeuilles(): void

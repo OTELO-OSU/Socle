@@ -11,6 +11,7 @@ use App\Entity\EmploiType;
 use App\Entity\Entite;
 use App\Entity\Grade;
 use App\Entity\Harvester;
+use App\Entity\Instrument;
 use App\Entity\ModaliteRecrutement;
 use App\Entity\Plateforme;
 use App\Entity\SectionCnrs;
@@ -32,6 +33,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 class ExcelService
 {
+    private const EXPORT_OPTIONS_INSTRUMENT = [
+        'accessibilite' => ['references' => 'accessibilites_instrument', 'labels' => Instrument::ACCESSIBILITES],
+        'operateur' => ['references' => 'operateurs_instrument', 'labels' => Instrument::OPERATEURS],
+    ];
+
     private const EXPORT_REFERENCE_TYPES = [
         'ville_id' => 'ville',
         'laboratoire_operateur_id' => 'entite',
@@ -39,6 +45,7 @@ class ExcelService
         'tutelles_secondaires_ids' => 'entite',
         'financeur_id' => 'entite',
         'employeur_id' => 'entite',
+        'acheteur_id' => 'entite',
         'universite_rattachement_id' => 'entite',
         'type_contrat_id' => 'contrat_personnel',
         'corps_id' => 'corps',
@@ -231,6 +238,10 @@ class ExcelService
     private function collectExportReferences(array $data, array &$references): void
     {
         foreach ($data as $key => $value) {
+            if (isset(self::EXPORT_OPTIONS_INSTRUMENT[$key]) && is_string($value) && $value !== '') {
+                $option = self::EXPORT_OPTIONS_INSTRUMENT[$key];
+                $references[$option['references']][$value] = $option['labels'][$value] ?? $value;
+            }
             if (isset(self::EXPORT_REFERENCE_TYPES[$key])) {
                 $type = self::EXPORT_REFERENCE_TYPES[$key];
                 $ids = is_array($value) ? $value : [$value];
@@ -260,6 +271,18 @@ class ExcelService
                 $this->collectExportReferences($value, $references);
             }
         }
+    }
+
+    private function formatOptionInstrument(?string $code, string $champ, ?array $references): string
+    {
+        if ($code === null || $code === '') {
+            return '';
+        }
+
+        $option = self::EXPORT_OPTIONS_INSTRUMENT[$champ];
+        return $references === null
+            ? ($option['labels'][$code] ?? $code)
+            : ($references[$option['references']][$code] ?? $code);
     }
 
     private function resolveReferenceLabel(string $type, int $id): string
@@ -547,6 +570,10 @@ class ExcelService
             "Cout_Achat_k€_Equipemenent",
             "Valeur_Actuelle_k€_Equipement",
             "Amortissement_annee",
+            "Acheteur",
+            "Accessibilité",
+            "Opérateur",
+            "Nombre",
         ];
 
         $sheet8Array = [];
@@ -588,6 +615,10 @@ class ExcelService
             "Modèle",
             "Annee_achat_Equipement_Prospective",
             "Cout_Achat_k€_Equipemenent_Prospective",
+            "Acheteur",
+            "Accessibilité",
+            "Opérateur",
+            "Nombre",
         ];
 
         $sheet10Array = [];
@@ -938,6 +969,10 @@ class ExcelService
                         $instrument["cout"] ?? '',
                         $instrument["valeur_remplacement"] ?? '',
                         $instrument["duree_utilisation"] ?? '',
+                        $this->formatFinanceur($instrument["acheteur_id"] ?? null, $references),
+                        $this->formatOptionInstrument($instrument["accessibilite"] ?? null, 'accessibilite', $references),
+                        $this->formatOptionInstrument($instrument["operateur"] ?? null, 'operateur', $references),
+                        $instrument["nombre"] ?? '',
                     ];
 
                     foreach ($instrument["source_financement"] ?? [] as $financement) {
@@ -979,6 +1014,10 @@ class ExcelService
                         $instrument["modele"] ?? '',
                         $instrument["annee_acquisition"] ?? '',
                         $instrument["cout"] ?? '',
+                        $this->formatFinanceur($instrument["acheteur_id"] ?? null, $references),
+                        $this->formatOptionInstrument($instrument["accessibilite"] ?? null, 'accessibilite', $references),
+                        $this->formatOptionInstrument($instrument["operateur"] ?? null, 'operateur', $references),
+                        $instrument["nombre"] ?? '',
                     ];
 
                     foreach ($instrument["source_financement"] ?? [] as $financement) {

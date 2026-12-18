@@ -1386,6 +1386,8 @@ class PlateformeHistorique
             'contrats_maintenance' => [],
             'methodes_tarif' => [],
             'instruments' => [],
+            'accessibilites_instrument' => Instrument::ACCESSIBILITES,
+            'operateurs_instrument' => Instrument::OPERATEURS,
             'corps' => [],
             'types_contrat' => [],
             'employeurs' => [],
@@ -1456,6 +1458,7 @@ class PlateformeHistorique
 
         foreach ($this->instruments as $instrument) {
             $this->ajouterReference($dictionnaire['instruments'], $instrument->getId(), $instrument->getNom());
+            $this->ajouterEntite($dictionnaire['employeurs'], $instrument->getAcheteur());
             $this->ajouterReference(
                 $dictionnaire['operations'],
                 $instrument->getOperation()?->getId(),
